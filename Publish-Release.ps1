@@ -45,7 +45,8 @@ try {
         throw "Unable to check tag $Tag."
     }
 
-    Invoke-Git push --atomic origin "HEAD:refs/heads/$branch" "${ref}:${ref}"
+    Invoke-Git push origin "HEAD:refs/heads/$branch"
+    Invoke-Git push origin "${ref}:${ref}"
     Write-Host "GitHub Actions: https://github.com/$repository/actions"
 }
 finally {

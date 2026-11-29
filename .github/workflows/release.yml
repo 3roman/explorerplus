@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (for example, v1.5.0)
+        required: true
+        type: string
 
 permissions: {}
 
@@ -15,11 +21,12 @@ jobs:
       contents: read
     env:
       RELEASE_MODE: stable
-      RELEASE_TAG: ${{ github.ref_name }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
 
       - name: Get the pinned vcpkg revision
         shell: pwsh
@@ -78,7 +85,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           gh release create "$RELEASE_TAG" 'release/Explorer++.exe' \
             --verify-tag --generate-notes --title "Explorer++ $RELEASE_TAG"
