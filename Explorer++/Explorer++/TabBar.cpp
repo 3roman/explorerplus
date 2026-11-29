@@ -1,0 +1,753 @@
+// Copyright (C) Explorer++ Project
+// SPDX-License-Identifier: GPL-3.0-only
+// See LICENSE in the top level directory
+
+#include "stdafx.h"
+#include "TabBar.h"
+#include "AppServices.h"
+#include "BrowserWindow.h"
+#include "Config.h"
+#include "IconFetcher.h"
+#include "PopupMenuView.h"
+#include "PreservedTab.h"
+#include "RuntimeHelper.h"
+#include "ShellBrowser/NavigateParams.h"
+#include "ShellBrowser/NavigationEvents.h"
+#include "ShellBrowser/PreservedHistoryEntry.h"
+#include "ShellBrowser/ShellBrowser.h"
+#include "ShellBrowser/ShellBrowserEvents.h"
+#include "ShellBrowser/ShellBrowserFactory.h"
+#include "ShellBrowser/ShellNavigationController.h"
+#include "TabBarView.h"
+#include "TabContextMenu.h"
+#include "TabEvents.h"
+#include "TabStorage.h"
+#include "../Helper/DpiCompatibility.h"
+#include "../Helper/ScopedStopSource.h"
+#include "../Helper/ShellHelper.h"
+#include "../Helper/WeakPtrFactory.h"
+#include <boost/algorithm/string.hpp>
+#include <memory>
+#include <ranges>
+
+using namespace std::chrono_literals;
+
+namespace
+{
+
+class TabBarItem : public TabViewItem
+{
+public:
+	TabBarItem(Tab *tab, TabEvents *tabEvents, ShellBrowserEvents *shellBrowserEvents,
+		NavigationEvents *navigationEvents, const Runtime *runtime, IconFetcher *iconFetcher,
+		TabBarViewImageListManager *imageListManager) :
+		m_tab(tab),
+		m_runtime(runtime),
+		m_iconFetcher(iconFetcher),
+		m_imageListManager(imageListManager)
+	{
+		m_connections.push_back(
+			tabEvents->AddUpdatedObserver(std::bind_front(&TabBarItem::OnTabUpdated, this),
+				TabEventScope::ForBrowser(*tab->GetBrowser())));
+
+		m_connections.push_back(shellBrowserEvents->AddDirectoryPropertiesChangedObserver(
+			std::bind(&TabBarItem::OnDisplayPropertiesUpdated, this),
+			ShellBrowserEventScope::ForShellBrowser(*tab->GetShellBrowser())));
+
+		m_connections.push_back(navigationEvents->AddCommittedObserver(
+			std::bind(&TabBarItem::OnDisplayPropertiesUpdated, this),
+			NavigationEventScope::ForShellBrowser(*tab->GetShellBrowser())));
+	}
+
+	std::wstring GetText() const override
+	{
+		std::wstring name = m_tab->GetName();
+		boost::replace_all(name, L"&", L"&&");
+		return name;
+	}
+
+	std::wstring GetTooltipText() const override
+	{
+		const auto &pidlDirectory = m_tab->GetShellBrowser()->GetDirectory();
+		return GetFolderPathForDisplayWithFallback(pidlDirectory.Raw());
+	}
+
+	std::optional<int> GetIconIndex() const override
+	{
+		if (m_tab->IsLocked())
+		{
+			return m_imageListManager->GetLockIconIndex();
+		}
+
+		if (!m_iconIndex)
+		{
+			const auto &pidl = m_tab->GetShellBrowser()->GetDirectory();
+			auto cachedSystemIconIndex = m_iconFetcher->MaybeGetCachedIconIndex(pidl.Raw());
+			int iconIndex;
+
+			if (cachedSystemIconIndex)
+			{
+				iconIndex = m_imageListManager->AddIconFromSystemImageList(*cachedSystemIconIndex);
+			}
+			else
+			{
+				iconIndex = m_imageListManager->GetDefaultFolderIconIndex();
+			}
+
+			if (!cachedSystemIconIndex)
+			{
+				m_scopedStopSource = std::make_unique<ScopedStopSource>();
+				RetrieveUpdatedIcon(m_weakPtrFactory.GetMutableWeakPtr(), pidl);
+			}
+
+			m_iconIndex = iconIndex;
+		}
+
+		return *m_iconIndex;
+	}
+
+	Tab *GetTab()
+	{
+		return m_tab;
+	}
+
+private:
+	void OnTabUpdated(const Tab &tab, Tab::PropertyType propertyType)
+	{
+		UNREFERENCED_PARAMETER(propertyType);
+
+		if (&tab == m_tab)
+		{
+			OnDisplayPropertiesUpdated();
+		}
+	}
+
+	void OnDisplayPropertiesUpdated()
+	{
+		m_scopedStopSource = std::make_unique<ScopedStopSource>();
+		m_iconIndex.reset();
+
+		NotifyParentOfUpdate();
+	}
+
+	static concurrencpp::null_result RetrieveUpdatedIcon(WeakPtr<TabBarItem> weakSelf,
+		PidlAbsolute pidl)
+	{
+		auto *runtime = weakSelf->m_runtime;
+		auto iconFetcher = weakSelf->m_iconFetcher;
+		auto stopToken = weakSelf->m_scopedStopSource->GetToken();
+
+		auto iconInfo = co_await iconFetcher->GetIconIndexAsync(pidl.Raw(), stopToken);
+
+		if (!iconInfo)
+		{
+			co_return;
+		}
+
+		co_await ResumeOnUiThread(runtime);
+
+		if (stopToken.stop_requested() || !weakSelf)
+		{
+			co_return;
+		}
+
+		weakSelf->OnIconLoaded(iconInfo->iconIndex);
+	}
+
+	void OnIconLoaded(int iconIndex)
+	{
+		m_iconIndex = m_imageListManager->AddIconFromSystemImageList(iconIndex);
+
+		NotifyParentOfUpdate();
+	}
+
+	Tab *const m_tab;
+	const Runtime *const m_runtime;
+	IconFetcher *const m_iconFetcher;
+	TabBarViewImageListManager *const m_imageListManager;
+	mutable std::optional<int> m_iconIndex;
+	mutable std::unique_ptr<ScopedStopSource> m_scopedStopSource;
+	std::vector<boost::signals2::scoped_connection> m_connections;
+
+	WeakPtrFactory<TabBarItem> m_weakPtrFactory{ this };
+};
+
+}
+
+TabBar::TabBar(TabBarView *view, BrowserWindow *browser, ShellBrowserFactory *shellBrowserFactory,
+	AppServices *appServices) :
+	m_view(view),
+	m_browser(browser),
+	m_shellBrowserFactory(shellBrowserFactory),
+	m_appServices(appServices),
+	m_tabEvents(appServices->GetTabEvents()),
+	m_timerManager(view->GetHWND()),
+	m_config(appServices->GetConfig()),
+	m_iPreviousTabSelectionId(-1)
+{
+	m_view->SetDelegate(this);
+	m_view->EnableDropTarget(this);
+}
+
+void TabBar::OnTabDoubleClicked(Tab *tab, const MouseEvent &event)
+{
+	UNREFERENCED_PARAMETER(event);
+
+	if (m_config->doubleClickTabClose)
+	{
+		CloseTab(*tab);
+	}
+}
+
+void TabBar::OnTabMiddleClicked(Tab *tab, const MouseEvent &event)
+{
+	UNREFERENCED_PARAMETER(event);
+
+	CloseTab(*tab);
+}
+
+void TabBar::OnTabRightClicked(Tab *tab, const MouseEvent &event)
+{
+	PopupMenuView popupMenu(m_view->GetHWND(), m_browser);
+	TabContextMenu menu(&popupMenu, m_appServices->GetAcceleratorManager(), tab->GetWeakPtr(), this,
+		m_tabEvents, m_appServices->GetResourceLoader());
+	popupMenu.Show(event.ptScreen);
+}
+
+void TabBar::OnTabSelected(const Tab &tab)
+{
+	if (m_iPreviousTabSelectionId != -1)
+	{
+		m_tabSelectionHistory.push_back(m_iPreviousTabSelectionId);
+	}
+
+	m_iPreviousTabSelectionId = tab.GetId();
+
+	m_tabEvents->NotifySelected(tab);
+}
+
+TabBarView *TabBar::GetView()
+{
+	return m_view;
+}
+
+void TabBar::CreateNewTabInDefaultDirectory(const TabSettings &tabSettings)
+{
+	CreateNewTab(m_config->defaultTabDirectory, tabSettings);
+}
+
+// Note that although it's guaranteed that the tab will be created, it's not guaranteed that it will
+// be navigated to the directory that's provided. For example, the directory may not exist, or the
+// user may not have access to it, or the path may be temporarily unavailable (e.g. because a
+// network location has been disconnected). Therefore, it's not safe to make any assumptions about
+// the actual directory the tab is in once it's been created.
+Tab &TabBar::CreateNewTab(const std::wstring &directory, const TabSettings &tabSettings,
+	const FolderSettings *folderSettings, const FolderColumns *initialColumns)
+{
+	unique_pidl_absolute pidl;
+	HRESULT hr = ParseDisplayNameForNavigation(directory.c_str(), pidl);
+
+	if (FAILED(hr))
+	{
+		hr = ParseDisplayNameForNavigation(m_config->defaultTabDirectory.c_str(), pidl);
+
+		if (FAILED(hr))
+		{
+			hr = ParseDisplayNameForNavigation(m_config->defaultTabDirectoryStatic.c_str(), pidl);
+		}
+	}
+
+	auto navigateParams = NavigateParams::Normal(pidl.get());
+	return CreateNewTab(navigateParams, tabSettings, folderSettings, initialColumns);
+}
+
+Tab &TabBar::CreateNewTab(const PreservedTab &preservedTab)
+{
+	const auto &preservedShellBrowser = preservedTab.preservedShellBrowser;
+	auto shellBrowser = m_shellBrowserFactory->CreateFromPreserved(preservedShellBrowser);
+	Tab::InitialData initialTabData{ .useCustomName = preservedTab.useCustomName,
+		.customName = preservedTab.customName,
+		.lockState = preservedTab.lockState };
+	auto tab = std::make_unique<Tab>(std::move(shellBrowser), m_browser, this, m_tabEvents,
+		initialTabData);
+	auto *rawTab = tab.get();
+	m_tabs.insert({ tab->GetId(), std::move(tab) });
+
+	int finalIndex;
+
+	if (preservedTab.browserId == m_browser->GetId())
+	{
+		finalIndex = preservedTab.index;
+	}
+	else
+	{
+		// This tab is being restored from a different browser, so its index isn't relevant and it
+		// should simply be added to the end of the current set of tabs.
+		finalIndex = static_cast<int>(m_tabs.size()) - 1;
+	}
+
+	TabSettings tabSettings{ .index = finalIndex, .selected = true };
+
+	const auto *entry = preservedShellBrowser.history[preservedShellBrowser.currentEntry].get();
+	auto navigateParams =
+		NavigateParams::Normal(entry->GetPidl().Raw(), HistoryEntryType::ReplaceCurrentEntry);
+	return SetUpNewTab(*rawTab, navigateParams, tabSettings);
+}
+
+Tab &TabBar::CreateNewTab(NavigateParams &navigateParams, const TabSettings &tabSettings,
+	const FolderSettings *folderSettings, const FolderColumns *initialColumns)
+{
+	FolderSettings folderSettingsFinal;
+
+	if (folderSettings)
+	{
+		folderSettingsFinal = *folderSettings;
+	}
+	else
+	{
+		folderSettingsFinal = m_config->defaultFolderSettings;
+	}
+
+	auto shellBrowser =
+		m_shellBrowserFactory->Create(navigateParams.pidl, folderSettingsFinal, initialColumns);
+
+	Tab::InitialData initialTabData;
+
+	if (tabSettings.lockState)
+	{
+		initialTabData.lockState = *tabSettings.lockState;
+	}
+
+	if (tabSettings.name)
+	{
+		initialTabData.useCustomName = true;
+		initialTabData.customName = *tabSettings.name;
+	}
+
+	auto tab = std::make_unique<Tab>(std::move(shellBrowser), m_browser, this, m_tabEvents,
+		initialTabData);
+	auto *rawTab = tab.get();
+	m_tabs.insert({ tab->GetId(), std::move(tab) });
+
+	return SetUpNewTab(*rawTab, navigateParams, tabSettings);
+}
+
+Tab &TabBar::SetUpNewTab(Tab &tab, NavigateParams &navigateParams, const TabSettings &tabSettings)
+{
+	int index;
+
+	if (tabSettings.index)
+	{
+		index = *tabSettings.index;
+	}
+	else
+	{
+		// When the application is first started, the number of tabs will be 0 initially, so there
+		// won't be any selected tab. In that case, the openNewTabNextToCurrent setting should
+		// effectively be ignored.
+		if (m_config->openNewTabNextToCurrent && m_view->MaybeGetSelectedIndex())
+		{
+			index = GetSelectedTabIndex() + 1;
+		}
+		else
+		{
+			index = m_view->GetNumTabs();
+		}
+	}
+
+	auto tabItem =
+		std::make_unique<TabBarItem>(&tab, m_tabEvents, m_appServices->GetShellBrowserEvents(),
+			m_appServices->GetNavigationEvents(), m_appServices->GetRuntime(),
+			m_appServices->GetIconFetcher(), m_view->GetImageListManager());
+	tabItem->SetDoubleClickedCallback(std::bind_front(&TabBar::OnTabDoubleClicked, this, &tab));
+	tabItem->SetMiddleClickedCallback(std::bind_front(&TabBar::OnTabMiddleClicked, this, &tab));
+	tabItem->SetRightClickedCallback(std::bind_front(&TabBar::OnTabRightClicked, this, &tab));
+	tabItem->SetClosedCallback([this, &tab] { CloseTab(tab); });
+
+	/* Browse folder sends a message back to the main window, which
+	attempts to contact the new tab (needs to be created before browsing
+	the folder). */
+	index = m_view->AddTab(std::move(tabItem), index);
+
+	m_tabEvents->NotifyCreated(tab);
+
+	bool selected = false;
+
+	if (tabSettings.selected)
+	{
+		selected = *tabSettings.selected;
+	}
+
+	if (selected)
+	{
+		SelectTabAtIndex(index);
+	}
+
+	if (m_tabs.size() == 1)
+	{
+		// The tab control will implicitly select the first tab that's created, so a selection event
+		// needs to be synthesized here.
+		CHECK_EQ(m_view->GetSelectedIndex(), index);
+		OnTabSelected(tab);
+	}
+
+	tab.GetShellBrowser()->GetNavigationController()->Navigate(navigateParams);
+
+	return tab;
+}
+
+void TabBar::CloseAllTabs()
+{
+	int numTabs = GetNumTabs();
+
+	for (int i = numTabs - 1; i >= 0; i--)
+	{
+		bool closed = CloseTab(GetTabByIndex(i), CloseMode::Force);
+		DCHECK(closed);
+	}
+}
+
+bool TabBar::CanCloseTab(const Tab &tab) const
+{
+	return !tab.IsLocked();
+}
+
+bool TabBar::CloseTab(const Tab &tab)
+{
+	return CloseTab(tab, CloseMode::Normal);
+}
+
+bool TabBar::CloseTab(const Tab &tab, CloseMode closeMode)
+{
+	if (!CanCloseTab(tab) && closeMode == CloseMode::Normal)
+	{
+		return false;
+	}
+
+	m_tabEvents->NotifyPreRemoval(tab, GetTabIndex(tab));
+
+	RemoveTabFromControl(tab);
+
+	// Taking ownership of the tab here will ensure it's still live when the observers are notified
+	// below.
+	auto itr = m_tabs.find(tab.GetId());
+	CHECK(itr != m_tabs.end());
+	auto ownedTab = std::move(*itr);
+
+	m_tabs.erase(itr);
+
+	m_tabEvents->NotifyRemoved(tab);
+
+	return true;
+}
+
+void TabBar::RemoveTabFromControl(const Tab &tab)
+{
+	m_tabSelectionHistory.erase(
+		std::remove(m_tabSelectionHistory.begin(), m_tabSelectionHistory.end(), tab.GetId()),
+		m_tabSelectionHistory.end());
+
+	const int index = GetTabIndex(tab);
+
+	if (IsTabSelected(tab) && m_tabs.size() > 1)
+	{
+		int newIndex;
+
+		/* If there was a previously active tab, the focus
+		should be switched back to it. */
+		if (!m_tabSelectionHistory.empty())
+		{
+			const int lastTabId = m_tabSelectionHistory.back();
+			m_tabSelectionHistory.pop_back();
+
+			const Tab &lastTab = GetTab(lastTabId);
+			newIndex = GetTabIndex(lastTab);
+		}
+		else
+		{
+			// If the last tab in the control is what's being closed,
+			// the tab before it will be selected.
+			if (index == (GetNumTabs() - 1))
+			{
+				newIndex = index - 1;
+			}
+			else
+			{
+				newIndex = index + 1;
+			}
+		}
+
+		SelectTabAtIndex(newIndex);
+
+		// This is somewhat hacky. Switching the tab will cause the
+		// previously selected tab (i.e. the tab that's about to be
+		// closed) to be added to the history list. That's not
+		// desirable, so the last entry will be removed here.
+		m_tabSelectionHistory.pop_back();
+	}
+
+	m_view->RemoveTab(index);
+}
+
+Tab &TabBar::GetTab(int tabId) const
+{
+	auto *tab = MaybeGetTab(tabId);
+	CHECK(tab);
+	return *tab;
+}
+
+Tab *TabBar::MaybeGetTab(int tabId) const
+{
+	auto itr = m_tabs.find(tabId);
+
+	if (itr == m_tabs.end())
+	{
+		return nullptr;
+	}
+
+	return itr->second.get();
+}
+
+void TabBar::SelectTab(const Tab &tab)
+{
+	int index = GetTabIndex(tab);
+	SelectTabAtIndex(index);
+}
+
+void TabBar::SelectAdjacentTab(SelectionDirection selectionDirection)
+{
+	int numTabs = GetNumTabs();
+	CHECK(numTabs > 0);
+
+	int selectedIndex = GetSelectedTabIndex();
+	int step = (selectionDirection == SelectionDirection::Next) ? 1 : -1;
+	int newIndex = (selectedIndex + step + numTabs) % numTabs;
+	SelectTabAtIndex(newIndex);
+}
+
+void TabBar::SelectTabAtIndex(int index)
+{
+	m_view->SelectTabAtIndex(index);
+}
+
+Tab &TabBar::GetSelectedTab() const
+{
+	int index = GetSelectedTabIndex();
+	return GetTabByIndex(index);
+}
+
+int TabBar::GetSelectedTabIndex() const
+{
+	return m_view->GetSelectedIndex();
+}
+
+bool TabBar::IsTabSelected(const Tab &tab) const
+{
+	const Tab &selectedTab = GetSelectedTab();
+	return tab.GetId() == selectedTab.GetId();
+}
+
+Tab &TabBar::GetTabByIndex(int index) const
+{
+	auto *tabViewItem = static_cast<TabBarItem *>(m_view->GetTabAtIndex(index));
+	return *tabViewItem->GetTab();
+}
+
+int TabBar::GetTabIndex(const Tab &tab) const
+{
+	int numTabs = m_view->GetNumTabs();
+
+	for (int i = 0; i < numTabs; i++)
+	{
+		const auto &currentTab = GetTabByIndex(i);
+
+		if (currentTab.GetId() == tab.GetId())
+		{
+			return i;
+		}
+	}
+
+	// All internal tab objects should have an index.
+	Invariant::Fail();
+}
+
+int TabBar::GetNumTabs() const
+{
+	return static_cast<int>(m_tabs.size());
+}
+
+int TabBar::MoveTab(const Tab &tab, int newIndex)
+{
+	int index = GetTabIndex(tab);
+	return m_view->MoveTab(index, newIndex);
+}
+
+const std::unordered_map<int, std::unique_ptr<Tab>> &TabBar::GetAllTabs() const
+{
+	return m_tabs;
+}
+
+std::vector<Tab *> TabBar::GetAllTabsInOrder() const
+{
+	std::vector<Tab *> sortedTabs;
+
+	for (const auto &tab : m_tabs | std::views::values)
+	{
+		sortedTabs.push_back(tab.get());
+	}
+
+	// The Tab class is non-copyable, so there are essentially two ways of retrieving a sorted list
+	// of tabs, as far as I can tell:
+	//
+	// 1. The first is to maintain a sorted list of tabs while the program is running. I generally
+	//    don't think that's a good idea, since it would be redundant (the tab control already
+	//    stores that information) and it risks possible issues (if the two sets get out of sync).
+	//
+	// 2. The second is to sort the tabs when needed. Because they're non-copyable, that can't be
+	//    done directly, so pointers are used instead.
+	std::sort(sortedTabs.begin(), sortedTabs.end(), [this](const auto *tab1, const auto *tab2)
+		{ return GetTabIndex(*tab1) < GetTabIndex(*tab2); });
+
+	return sortedTabs;
+}
+
+Tab &TabBar::DuplicateTab(const Tab &tab)
+{
+	PreservedTab preservedTab(tab, GetTabIndex(tab) + 1);
+	return CreateNewTab(preservedTab);
+}
+
+void TabBar::OnTabMoved(int fromIndex, int toIndex)
+{
+	const Tab &tab = GetTabByIndex(toIndex);
+	m_tabEvents->NotifyMoved(tab, fromIndex, toIndex);
+}
+
+bool TabBar::ShouldRemoveIcon(int iconIndex)
+{
+	return !m_view->GetImageListManager()->IsDefaultIcon(iconIndex);
+}
+
+void TabBar::OnSelectionChanged()
+{
+	OnTabSelected(GetSelectedTab());
+}
+
+int TabBar::GetDropTargetItem(const POINT &pt)
+{
+	POINT ptClient = pt;
+	auto res = ScreenToClient(m_view->GetHWND(), &ptClient);
+	CHECK(res);
+
+	return m_view->MaybeGetIndexOfTabAtPoint(ptClient).value_or(-1);
+}
+
+unique_pidl_absolute TabBar::GetPidlForTargetItem(int targetItem)
+{
+	if (targetItem == -1)
+	{
+		return nullptr;
+	}
+
+	const auto &tab = GetTabByIndex(targetItem);
+	return unique_pidl_absolute(ILCloneFull(tab.GetShellBrowser()->GetDirectory().Raw()));
+}
+
+IUnknown *TabBar::GetSiteForTargetItem(PCIDLIST_ABSOLUTE targetItemPidl)
+{
+	UNREFERENCED_PARAMETER(targetItemPidl);
+
+	return nullptr;
+}
+
+bool TabBar::IsTargetSourceOfDrop(int targetItem)
+{
+	UNREFERENCED_PARAMETER(targetItem);
+
+	return false;
+}
+
+void TabBar::UpdateUiForDrop(int targetItem, const POINT &pt)
+{
+	UpdateUiForTargetItem(targetItem);
+	ScrollTabControlForDrop(pt);
+}
+
+void TabBar::UpdateUiForTargetItem(int targetItem)
+{
+	if (!m_dropTargetContext)
+	{
+		m_dropTargetContext = DropTargetContext(&m_timerManager);
+	}
+
+	if (targetItem == -1)
+	{
+		m_dropTargetContext->switchTabTimer.Stop();
+	}
+	else if (m_dropTargetContext->targetIndex != targetItem)
+	{
+		m_dropTargetContext->switchTabTimer.Start(500ms,
+			std::bind(&TabBar::OnDropSwitchTabTimer, this));
+	}
+
+	m_dropTargetContext->targetIndex = targetItem;
+}
+
+void TabBar::ScrollTabControlForDrop(const POINT &pt)
+{
+	POINT ptClient = pt;
+	auto res = ScreenToClient(m_view->GetHWND(), &ptClient);
+	CHECK(res);
+
+	auto direction = m_view->MaybeGetScrollDirectionForDrag(ptClient);
+
+	if (!direction)
+	{
+		m_dropTargetContext->scrollDirection.reset();
+		m_dropTargetContext->scrollTimer.Stop();
+		return;
+	}
+
+	if (direction != m_dropTargetContext->scrollDirection)
+	{
+		m_dropTargetContext->scrollDirection = direction;
+		m_dropTargetContext->scrollTimer.Start(1s, std::bind(&TabBar::OnDropScrollTimer, this));
+	}
+}
+
+void TabBar::ResetDropUiState()
+{
+	m_dropTargetContext.reset();
+}
+
+void TabBar::OnDropSwitchTabTimer()
+{
+	CHECK(m_dropTargetContext);
+	CHECK_NE(m_dropTargetContext->targetIndex, -1);
+
+	if (m_dropTargetContext->targetIndex != GetSelectedTabIndex())
+	{
+		SelectTabAtIndex(m_dropTargetContext->targetIndex);
+	}
+}
+
+void TabBar::OnDropScrollTimer()
+{
+	CHECK(m_dropTargetContext);
+	CHECK(m_dropTargetContext->scrollDirection);
+	m_view->Scroll(*m_dropTargetContext->scrollDirection);
+
+	m_dropTargetContext->scrollDirection.reset();
+}
+
+std::vector<TabStorageData> TabBar::GetStorageData() const
+{
+	std::vector<TabStorageData> tabListStorageData;
+
+	for (const auto *tab : GetAllTabsInOrder())
+	{
+		tabListStorageData.push_back(tab->GetStorageData());
+	}
+
+	return tabListStorageData;
+}

@@ -59,6 +59,15 @@ compile_commands.json
 
 # vcpkg
 vcpkg_installed/
+/Explorer++/ThirdParty/vcpkg/
+
+# Visual Studio local state and project outputs
+.vs/
+*.vcxproj.user
+/Explorer++/**/x64/
+/Explorer++/**/Win32/
+/Explorer++/**/ARM64/
+config.xml
 
 # debug information files
 *.dwo

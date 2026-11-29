@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "dependencies": [
+    "boost-algorithm",
+    "boost-bimap",
+    "boost-circular-buffer",
+    "boost-container-hash",
+    "boost-date-time",
+    "boost-functional",
+    "boost-integer",
+    "boost-interprocess",
+    "boost-iterator",
+    "boost-lexical-cast",
+    "boost-locale",
+    "boost-multi-index",
+    "boost-numeric-conversion",
+    "boost-outcome",
+    "boost-range",
+    "boost-signals2",
+    "cereal",
+    "cli11",
+    "concurrencpp",
+    "cppcodec",
+    "cppwinrt",
+    "detours",
+    "fmt",
+    "magic-enum",
+    "nlohmann-json",
+    "pegtl",
+    "wil"
+  ],
+  "builtin-baseline": "2ebb714221ad4e482e596d64c129f63fbbfb3fd5"
+}

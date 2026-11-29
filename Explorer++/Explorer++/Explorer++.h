@@ -1,0 +1,264 @@
+// Copyright (C) Explorer++ Project
+// SPDX-License-Identifier: GPL-3.0-only
+// See LICENSE in the top level directory
+
+#pragma once
+
+#include "ApplicationExecutorImpl.h"
+#include "BrowserCommandController.h"
+#include "BrowserPane.h"
+#include "BrowserViewImpl.h"
+#include "BrowserWindow.h"
+#include "DisplayWindow/DisplayWindow.h"
+#include "LayoutDefaults.h"
+#include "Literals.h"
+#include "ShellBrowser/ShellBrowserFactoryImpl.h"
+#include "Tab.h"
+#include "TaskbarTabManager.h"
+#include "WindowStorage.h"
+#include "../Helper/ClipboardHelper.h"
+#include "../Helper/WeakPtr.h"
+#include "../Helper/WeakPtrFactory.h"
+#include <boost/signals2.hpp>
+#include <concurrencpp/concurrencpp.h>
+#include <optional>
+
+class AcceleratorManager;
+class AddressBar;
+class AppServices;
+class BookmarksToolbar;
+class BrowserList;
+struct Config;
+class DrivesToolbar;
+class FeatureList;
+class FoldersPane;
+class MainMenu;
+class MainRebar;
+class MainToolbar;
+class MainToolbarLayout;
+class MenuBase;
+class MenuView;
+class NavigationEvents;
+class NavigationRequest;
+class PlatformContext;
+struct RebarBandStorageData;
+class ResourceLoader;
+class Runtime;
+class ShellBrowserEvents;
+class ShellBrowserImpl;
+class ShellTreeView;
+class StatusBar;
+class TabBar;
+class TabEvents;
+class WindowSubclass;
+
+namespace Applications
+{
+
+class ApplicationToolbar;
+
+}
+
+class Explorerplusplus : public BrowserWindow
+{
+public:
+	static Explorerplusplus *Create(const WindowStorageData &storageData, AppServices *appServices,
+		HINSTANCE resourceInstance);
+
+	// BrowserWindow
+	BrowserView *GetView() override;
+	const BrowserView *GetView() const override;
+	BrowserCommandController *GetCommandController() override;
+	BrowserPane *GetActivePane() const override;
+	TabBar *GetActiveTabBar() override;
+	const TabBar *GetActiveTabBar() const override;
+	void FocusActiveTab() override;
+	Tab *CreateTabFromPreservedTab(const PreservedTab *tab) override;
+	using BrowserWindow::OpenDefaultItem;
+	using BrowserWindow::OpenItem;
+	void OpenDefaultItem(OpenFolderDisposition openFolderDisposition) override;
+	void OpenItem(const std::wstring &itemPath,
+		OpenFolderDisposition openFolderDisposition) override;
+	void OpenItem(PCIDLIST_ABSOLUTE pidlItem, OpenFolderDisposition openFolderDisposition) override;
+	void OpenFileItem(const std::wstring &itemPath, const std::wstring &parameters) override;
+	void OpenFileItem(PCIDLIST_ABSOLUTE pidlItem, const std::wstring &parameters) override;
+
+	// Note that there is also GetActiveShellBrowserImpl() declared below. There are some places
+	// where this method can be used, as the calling code only uses methods from the ShellBrowser
+	// interface. However, there are other places where implementation-only methods are used, in
+	// which case GetActiveShellBrowserImpl() is required. That's the reason these two methods
+	// exist.
+	ShellBrowser *GetActiveShellBrowser() override;
+
+	const ShellBrowser *GetActiveShellBrowser() const override;
+	WindowStorageData GetStorageData() const override;
+	bool IsActive() const override;
+	void Activate() override;
+	void TryClose() override;
+	void Close() override;
+
+	// MenuHelpTextHost
+	void NotifyTopLevelMenuShown() override;
+	void NotifyTopLevelMenuClosed() override;
+	void SetMenuHelpText(const std::wstring &text) override;
+
+private:
+	static const int DISPLAY_WINDOW_MINIMUM_WIDTH = 70_px;
+	static const int DISPLAY_WINDOW_MINIMUM_HEIGHT = 70_px;
+
+	static constexpr int TREEVIEW_MINIMUM_WIDTH = 70_px;
+	static constexpr double TREEVIEW_MAXIMUM_WIDTH_PERCENTAGE = 0.8;
+
+	// Main rebar band IDs. These are used to load and save data, so the values shouldn't be
+	// changed.
+	static constexpr UINT REBAR_BAND_ID_MAIN_TOOLBAR = 0;
+	static constexpr UINT REBAR_BAND_ID_ADDRESS_BAR = 1;
+	static constexpr UINT REBAR_BAND_ID_BOOKMARKS_TOOLBAR = 2;
+	static constexpr UINT REBAR_BAND_ID_DRIVES_TOOLBAR = 3;
+	static constexpr UINT REBAR_BAND_ID_APPLICATIONS_TOOLBAR = 4;
+
+	static const UINT_PTR LISTVIEW_ITEM_CHANGED_TIMER_ID = 100001;
+	static const UINT LISTVIEW_ITEM_CHANGED_TIMEOUT = 50;
+
+	Explorerplusplus(const WindowStorageData &storageData, AppServices *appServices,
+		HINSTANCE resourceInstance);
+	~Explorerplusplus();
+
+	LRESULT WindowProcedure(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+	void SetUpLayoutConfigListeners();
+
+	/* Main window message handlers. */
+	LRESULT CommandHandler(HWND hwnd, HWND control, UINT id, UINT notificationCode);
+	LRESULT HandleMenuOrToolbarButtonOrAccelerator(UINT id);
+	LRESULT HandleControlNotification(HWND hwnd, UINT notificationCode);
+	void Initialize(const WindowStorageData &storageData);
+	void InitializeMainMenu();
+	void CreateDisplayWindow();
+	void OnDisplayWindowResizeRequested(DisplayWindow::ResizeDimension dimension, int updatedSize);
+	void InitializeTabObservers();
+	void OnTabPreRemoval(const Tab &tab, int index);
+	void OnTabRemoved(const Tab &tab);
+	void CreateFolderControls();
+	void OnFoldersPaneResizeRequested(int updatedWidth);
+	bool OnActivate(int activationState, bool minimized);
+	void OnSize(UINT state);
+	static concurrencpp::null_result ScheduleUpdateLayout(WeakPtr<Explorerplusplus> self,
+		Runtime *runtime);
+	void UpdateLayout();
+	void OnDirectoryContentsChanged(const ShellBrowser *shellBrowser);
+
+	/* Main menu handlers. */
+	void OnNewTab();
+	void OnCloneWindow();
+	void OnSelectColumns();
+	void OnDestroyFiles();
+
+	int HighlightSimilarFiles(HWND ListView) const;
+
+	/* Tabs. */
+	void InitializeTabs();
+	void MaybeUpdateTabBarVisibility();
+	void OnTabCreated(const Tab &tab);
+	void OnTabSelected(const Tab &tab);
+	void ShowTabBar();
+	void HideTabBar();
+	void CreateInitialTabs(const WindowStorageData &storageData);
+	void CreateTabsFromStorageData(const WindowStorageData &storageData);
+	void OnTabListViewSelectionChanged(const ShellBrowser *shellBrowser);
+
+	void OnNavigationCommitted(const NavigationRequest *request);
+
+	// Main rebar
+	void CreateMainRebarAndChildren(const WindowStorageData &storageData);
+	void OnMainRebarHeightChanged();
+	void CreateMainToolbar(const std::optional<MainToolbarLayout> &initialLayout);
+	void CreateAddressBar();
+	void CreateBookmarksToolbar();
+	void CreateDrivesToolbar();
+	void CreateApplicationToolbar();
+
+	/* Window state update. */
+	void UpdateWindowStates(const Tab &tab);
+
+	void OpenShortcutItem(PCIDLIST_ABSOLUTE pidlItem, OpenFolderDisposition openFolderDisposition);
+	void OpenFolderItem(PCIDLIST_ABSOLUTE pidlItem,
+		OpenFolderDisposition openFolderDisposition = OpenFolderDisposition::CurrentTab);
+	void OpenDirectoryInNewWindow(PCIDLIST_ABSOLUTE pidlDirectory);
+
+	/* Display window. */
+	void UpdateDisplayWindow(const Tab &tab);
+	void UpdateDisplayWindowForZeroFiles(const Tab &tab);
+	void UpdateDisplayWindowForOneFile(const Tab &tab);
+	void UpdateDisplayWindowForMultipleFiles(const Tab &tab);
+
+	/* Columns. */
+	void CopyColumnInfoToClipboard();
+
+	ShellBrowserImpl *GetActiveShellBrowserImpl() const;
+
+	bool ConfirmClose();
+	void BeginShutdown();
+	static concurrencpp::null_result ScheduleFinishShutdown(WeakPtr<Explorerplusplus> self,
+		Runtime *runtime);
+	void FinishShutdown();
+
+	AppServices *const m_appServices;
+	Config *const m_config;
+	PlatformContext *const m_platformContext;
+	AcceleratorManager *const m_acceleratorManager;
+	BrowserList *const m_browserList;
+	TabEvents *const m_tabEvents;
+	ShellBrowserEvents *const m_shellBrowserEvents;
+	NavigationEvents *const m_navigationEvents;
+	const ResourceLoader *const m_resourceLoader;
+	BrowserViewImpl m_view;
+	HWND m_hwnd;
+	BrowserCommandController m_commandController;
+
+	/** Internal state. **/
+	HWND m_lastActiveWindow;
+	bool m_bShowTabBar;
+
+#ifndef NDEBUG
+	bool m_performingLayout = false;
+#endif
+
+	std::unique_ptr<StatusBar> m_statusBar;
+
+	DisplayWindow *m_displayWindow = nullptr;
+	int m_displayWindowWidth = LayoutDefaults::DEFAULT_DISPLAY_WINDOW_WIDTH;
+	int m_displayWindowHeight = LayoutDefaults::DEFAULT_DISPLAY_WINDOW_HEIGHT;
+
+	std::unique_ptr<MainMenu> m_mainMenu;
+
+	int m_numTopLevelMenusActive = 0;
+
+	// Treeview
+	std::unique_ptr<FoldersPane> m_foldersPane;
+	ShellTreeView *m_shellTreeView = nullptr;
+	int m_treeViewWidth = LayoutDefaults::DEFAULT_TREEVIEW_WIDTH;
+
+	std::unique_ptr<BrowserPane> m_browserPane;
+
+	HWND m_hActiveListView;
+	ShellBrowserImpl *m_pActiveShellBrowser;
+	ShellBrowserFactoryImpl m_shellBrowserFactory;
+
+	TaskbarTabManager m_taskbarTabManager;
+
+	std::unique_ptr<WindowSubclass> m_mainWindowSubclass;
+	std::vector<boost::signals2::scoped_connection> m_connections;
+
+	// Main rebar
+	std::unique_ptr<MainRebar> m_mainRebar;
+	std::unique_ptr<MainToolbar> m_mainToolbar;
+	std::unique_ptr<AddressBar> m_addressBar;
+	std::unique_ptr<BookmarksToolbar> m_bookmarksToolbar;
+	std::unique_ptr<DrivesToolbar> m_drivesToolbar;
+	std::unique_ptr<Applications::ApplicationToolbar> m_applicationToolbar;
+
+	Applications::ApplicationExecutorImpl m_applicationExecutor;
+
+	WeakPtrFactory<Explorerplusplus> m_weakPtrFactory{ this };
+};

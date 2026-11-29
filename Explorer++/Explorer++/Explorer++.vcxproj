@@ -1,0 +1,1914 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug-Asan|ARM64">
+      <Configuration>Debug-Asan</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug-Asan|Win32">
+      <Configuration>Debug-Asan</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug-Asan|x64">
+      <Configuration>Debug-Asan</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug-Clang|ARM64">
+      <Configuration>Debug-Clang</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug-Clang|Win32">
+      <Configuration>Debug-Clang</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug-Clang|x64">
+      <Configuration>Debug-Clang</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|ARM64">
+      <Configuration>Debug</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release-Clang|ARM64">
+      <Configuration>Release-Clang</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release-Clang|Win32">
+      <Configuration>Release-Clang</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release-Clang|x64">
+      <Configuration>Release-Clang</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64">
+      <Configuration>Release</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{7544A240-2EBF-4DC1-B55B-C8AE32672ED0}</ProjectGuid>
+    <RootNamespace>Explorer++</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(SolutionDir)Toolset.props" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+    <EnableASAN>true</EnableASAN>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+    <EnableASAN>true</EnableASAN>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+    <CLRSupport>false</CLRSupport>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(VCTargetsPath)Microsoft.CPP.UpgradeFromVC71.props" />
+  </ImportGroup>
+  <Import Project="$(SolutionDir)Common.props" />
+  <Import Project="$(SolutionDir)Clang.props" />
+  <Import Project="$(SolutionDir)ClangCoverage.props" />
+  <Import Project="$(SolutionDir)VersionNumber.props" />
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">$(Platform)\$(Configuration)\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">$(Platform)\$(Configuration)\</IntDir>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">false</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">true</LinkIncremental>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">$(Platform)\$(Configuration)\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">$(Platform)\$(Configuration)\</IntDir>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">false</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">true</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">true</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">true</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">true</LinkIncremental>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">$(Platform)\$(Configuration)\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">$(Platform)\$(Configuration)\</IntDir>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">false</LinkIncremental>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">$(Platform)\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">$(Platform)\$(Configuration)\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">$(Platform)\$(Configuration)\</IntDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">$(Platform)\$(Configuration)\</IntDir>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">false</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">false</LinkIncremental>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">false</LinkIncremental>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'" />
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'" />
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'" />
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Release|x64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRuleSet Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">AllRules.ruleset</CodeAnalysisRuleSet>
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" />
+    <CodeAnalysisRules Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" />
+    <CodeAnalysisRuleAssemblies Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'" />
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+    <VcpkgTriplet>x86-windows-asan</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+    <VcpkgTriplet>x64-windows-asan</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'" Label="Vcpkg">
+    <VcpkgUseStatic>true</VcpkgUseStatic>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <GenerateMapFile>true</GenerateMapFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX86</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <GenerateMapFile>true</GenerateMapFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX86</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <GenerateMapFile>true</GenerateMapFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX86</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl>
+      <TargetEnvironment>X64</TargetEnvironment>
+    </Midl>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CallingConvention>Cdecl</CallingConvention>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX64</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl>
+      <TargetEnvironment>X64</TargetEnvironment>
+    </Midl>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CallingConvention>Cdecl</CallingConvention>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX64</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl />
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CallingConvention>Cdecl</CallingConvention>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl />
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CallingConvention>Cdecl</CallingConvention>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl>
+      <TargetEnvironment>X64</TargetEnvironment>
+    </Midl>
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CallingConvention>Cdecl</CallingConvention>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX64</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl />
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CallingConvention>Cdecl</CallingConvention>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0c09</Culture>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AssemblyDebug>true</AssemblyDebug>
+      <ProgramDatabaseFile>$(OutDir)Explorer++.pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>
+      </OptimizeReferences>
+      <LinkTimeCodeGeneration>
+      </LinkTimeCodeGeneration>
+      <SetChecksum>false</SetChecksum>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+      <TargetMachine>MachineARM64</TargetMachine>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <TypeLibraryFile>
+      </TypeLibraryFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX86</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <TypeLibraryFile>
+      </TypeLibraryFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX86</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl>
+      <TargetEnvironment>X64</TargetEnvironment>
+    </Midl>
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <TypeLibraryFile>shobjidl.idl</TypeLibraryFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX64</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl>
+      <TargetEnvironment>X64</TargetEnvironment>
+    </Midl>
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <TypeLibraryFile>shobjidl.idl</TypeLibraryFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <TargetMachine>MachineX64</TargetMachine>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl />
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <TypeLibraryFile>shobjidl.idl</TypeLibraryFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">
+    <PreBuildEvent>
+      <Command>
+      </Command>
+    </PreBuildEvent>
+    <Midl />
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='beta'">ENVIRONMENT_RELEASE_BETA=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RELEASE_MODE)'=='stable'">ENVIRONMENT_RELEASE_STABLE=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_USE_WINDOWS_H;NOMINMAX;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\ThirdParty\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <DisableSpecificWarnings>
+      </DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ObjectFileName>$(IntDir)%(RelativeDir)\</ObjectFileName>
+      <ConformanceMode>true</ConformanceMode>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <ExternalTemplatesDiagnostics>true</ExternalTemplatesDiagnostics>
+    </ClCompile>
+    <ResourceCompile>
+      <ResourceOutputFileName>$(IntDir)Explorer++Main.res</ResourceOutputFileName>
+    </ResourceCompile>
+    <Link>
+      <AdditionalDependencies>comctl32.lib;shell32.lib;gdiplus.lib;msimg32.lib;shlwapi.lib;psapi.lib;mpr.lib;uxtheme.lib;vfw32.lib;winmm.lib;wininet.lib;rpcrt4.lib;propsys.lib;msxml2.lib;dwmapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <OutputFile>$(OutDir)Explorer++.exe</OutputFile>
+      <TypeLibraryFile>shobjidl.idl</TypeLibraryFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Windows</SubSystem>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <AdditionalLibraryDirectories>
+      </AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="AboutDialog.cpp" />
+    <ClCompile Include="AcceleratorManager.cpp" />
+    <ClCompile Include="AddressBarView.cpp" />
+    <ClCompile Include="App.cpp" />
+    <ClCompile Include="AppServices.cpp" />
+    <ClCompile Include="BaseDialog.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkColumnModel.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkListViewContextMenu.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkListViewItem.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkListViewModel.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarksMenu.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkTreeViewAdapter.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkTreeViewContextMenu.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkTreeViewNode.cpp" />
+    <ClCompile Include="Bookmarks\UI\ManageBookmarksViewsMenu.cpp" />
+    <ClCompile Include="Bookmarks\UI\OrganizeBookmarksContextMenu.cpp" />
+    <ClCompile Include="BrowserCommands.cpp" />
+    <ClCompile Include="BrowserCommandTargetManager.cpp" />
+    <ClCompile Include="BrowserPaneView.cpp" />
+    <ClCompile Include="BrowserWindow.cpp" />
+    <ClCompile Include="BrowserWindowFactoryImpl.cpp" />
+    <ClCompile Include="ClangCLLibs.cpp" />
+    <ClCompile Include="ComStaThreadPoolExecutor.cpp" />
+    <ClCompile Include="ConfigRegistryStorage.cpp" />
+    <ClCompile Include="ConfigXmlStorage.cpp" />
+    <ClCompile Include="CustomDropHelper.cpp" />
+    <ClCompile Include="CustomizableToolbarView.cpp" />
+    <ClCompile Include="DarkModeColorProvider.cpp" />
+    <ClCompile Include="DarkModeManager.cpp" />
+    <ClCompile Include="DialogHelper.cpp" />
+    <ClCompile Include="DirectoryWatcherFactoryImpl.cpp" />
+    <ClCompile Include="DisplayWindow\DisplayWindowContextMenu.cpp" />
+    <ClCompile Include="FileOperations.cpp" />
+    <ClCompile Include="FoldersPane.cpp" />
+    <ClCompile Include="FoldersPaneToolbar.cpp" />
+    <ClCompile Include="FoldersPaneToolbarView.cpp" />
+    <ClCompile Include="JumpListHelper.cpp" />
+    <ClCompile Include="LightModeColorProvider.cpp" />
+    <ClCompile Include="ListView.cpp" />
+    <ClCompile Include="ListViewColumnsMenu.cpp" />
+    <ClCompile Include="ListViewColumnModel.cpp" />
+    <ClCompile Include="ListViewModel.cpp" />
+    <ClCompile Include="MainMenu.cpp" />
+    <ClCompile Include="MainRebar.cpp" />
+    <ClCompile Include="ShellItemContextMenuHelper.cpp" />
+    <ClCompile Include="TabBarView.cpp" />
+    <ClCompile Include="TabBarViewImageListManager.cpp" />
+    <ClCompile Include="MainToolbarLayout.cpp" />
+    <ClCompile Include="MainToolbarView.cpp" />
+    <ClCompile Include="MassRenameHelper.cpp" />
+    <ClCompile Include="MassRenameTokensMenu.cpp" />
+    <ClCompile Include="MenuItemParams.cpp" />
+    <ClCompile Include="NoOpMenuHelpTextHost.cpp" />
+    <ClCompile Include="PlatformContextImpl.cpp" />
+    <ClCompile Include="PopupMenuView.cpp" />
+    <ClCompile Include="RebarBandView.cpp" />
+    <ClCompile Include="ResourceIconModel.cpp" />
+    <ClCompile Include="RootMenuView.cpp" />
+    <ClCompile Include="ScopedBrowserCommandTarget.cpp" />
+    <ClCompile Include="SearchResultsItemContextMenu.cpp" />
+    <ClCompile Include="SearchTabsListViewModel.cpp" />
+    <ClCompile Include="SessionRestorer.cpp" />
+    <ClCompile Include="ShellBackgroundContextMenu.cpp" />
+    <ClCompile Include="ShellBrowser\ShellBrowserFactoryImpl.cpp" />
+    <ClCompile Include="ShellBrowser\SortModes.cpp" />
+    <ClCompile Include="ShellContextMenu.cpp" />
+    <ClCompile Include="ShellEntry.cpp" />
+    <ClCompile Include="ShellEntryCollection.cpp" />
+    <ClCompile Include="ShellItemContextMenu.cpp" />
+    <ClCompile Include="ShellNameParserImpl.cpp" />
+    <ClCompile Include="ShellWatcherManager.cpp" />
+    <ClCompile Include="SortGroupMenu.cpp" />
+    <ClCompile Include="StockIconModel.cpp" />
+    <ClCompile Include="SubMenuItemParams.cpp" />
+    <ClCompile Include="TabBarBacking.cpp" />
+    <ClCompile Include="TabBarBackingView.cpp" />
+    <ClCompile Include="TabContextMenu.cpp" />
+    <ClCompile Include="TabView.cpp" />
+    <ClCompile Include="DefaultAccelerators.cpp" />
+    <ClCompile Include="AdvancedOptionsPage.cpp" />
+    <ClCompile Include="AppearanceOptionsPage.cpp" />
+    <ClCompile Include="Application.cpp" />
+    <ClCompile Include="ApplicationContextMenu.cpp" />
+    <ClCompile Include="ApplicationDropper.cpp" />
+    <ClCompile Include="ApplicationExecutorImpl.cpp" />
+    <ClCompile Include="ApplicationHelper.cpp" />
+    <ClCompile Include="ApplicationToolbarRegistryStorage.cpp" />
+    <ClCompile Include="ApplicationToolbarView.cpp" />
+    <ClCompile Include="ApplicationToolbarXmlStorage.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarksToolbar.cpp" />
+    <ClCompile Include="Bookmarks\UI\Views\BookmarksToolbarView.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkMenuDropTarget.cpp" />
+    <ClCompile Include="BrowserCommandController.cpp" />
+    <ClCompile Include="BrowserPane.cpp" />
+    <ClCompile Include="ClipboardOperations.cpp" />
+    <ClCompile Include="ColorRule.cpp" />
+    <ClCompile Include="ColorRuleListView.cpp" />
+    <ClCompile Include="ColorRuleModelFactory.cpp" />
+    <ClCompile Include="ColorRuleRegistryStorage.cpp" />
+    <ClCompile Include="ColorRuleXmlStorage.cpp" />
+    <ClCompile Include="ColumnRegistryStorage.cpp" />
+    <ClCompile Include="ColumnStorage.cpp" />
+    <ClCompile Include="ColumnXmlStorage.cpp" />
+    <ClCompile Include="CommandLineSplitter.cpp" />
+    <ClCompile Include="CustomFont.cpp" />
+    <ClCompile Include="CustomFontStorage.cpp" />
+    <ClCompile Include="DefaultColumnRegistryStorage.cpp" />
+    <ClCompile Include="DefaultColumnXmlStorage.cpp" />
+    <ClCompile Include="DirectoryOperationsHelper.cpp" />
+    <ClCompile Include="DriveWatcher.cpp" />
+    <ClCompile Include="EventScope.cpp" />
+    <ClCompile Include="EventWindow.cpp" />
+    <ClCompile Include="FeatureList.cpp" />
+    <ClCompile Include="FileSystemWatcher.cpp" />
+    <ClCompile Include="FontsOptionsPage.cpp" />
+    <ClCompile Include="FrequentLocationsMenu.cpp" />
+    <ClCompile Include="FrequentLocationsModel.cpp" />
+    <ClCompile Include="FrequentLocationsRegistryStorage.cpp" />
+    <ClCompile Include="FrequentLocationsTracker.cpp" />
+    <ClCompile Include="FrequentLocationsXmlStorage.cpp" />
+    <ClCompile Include="HistoryMenu.cpp" />
+    <ClCompile Include="IconFetcherImpl.cpp" />
+    <ClCompile Include="HistoryTracker.cpp" />
+    <ClCompile Include="SearchTabsModel.cpp" />
+    <ClCompile Include="ShellBrowser\ColumnHelper.cpp" />
+    <ClCompile Include="ShellBrowser\NavigationEvents.cpp" />
+    <ClCompile Include="ShellBrowser\ShellBrowserEvents.cpp" />
+    <ClCompile Include="StatusBarView.cpp" />
+    <ClCompile Include="TabEvents.cpp" />
+    <ClCompile Include="LayoutDefaults.cpp" />
+    <ClCompile Include="LocationVisitInfo.cpp" />
+    <ClCompile Include="BrowserList.cpp" />
+    <ClCompile Include="MainRebarView.cpp" />
+    <ClCompile Include="ModelessDialogHelper.cpp" />
+    <ClCompile Include="ModelessDialogList.cpp" />
+    <ClCompile Include="ProcessManager.cpp" />
+    <ClCompile Include="RebarView.cpp" />
+    <ClCompile Include="RegistryAppStorage.cpp" />
+    <ClCompile Include="RegistryAppStorageFactory.cpp" />
+    <ClCompile Include="Runtime.cpp" />
+    <ClCompile Include="RuntimeHelper.cpp" />
+    <ClCompile Include="ShellBrowser\NavigationManager.cpp" />
+    <ClCompile Include="ShellBrowser\NavigationRequest.cpp" />
+    <ClCompile Include="ShellBrowser\ShellBrowser.cpp" />
+    <ClCompile Include="StartupCommandLineProcessor.cpp" />
+    <ClCompile Include="StartupFoldersRegistryStorage.cpp" />
+    <ClCompile Include="StartupFoldersXmlStorage.cpp" />
+    <ClCompile Include="StartupOptionsPage.cpp" />
+    <ClCompile Include="Storage.cpp" />
+    <ClCompile Include="TabList.cpp" />
+    <ClCompile Include="TestHelper.cpp" />
+    <ClCompile Include="ThemeManager.cpp" />
+    <ClCompile Include="ToolbarBase.cpp" />
+    <ClCompile Include="ToolbarOptionsMenu.cpp" />
+    <ClCompile Include="ToolbarOverflowMenu.cpp" />
+    <ClCompile Include="ToolbarView.cpp" />
+    <ClCompile Include="ToolsMenu.cpp" />
+    <ClCompile Include="TreeView.cpp" />
+    <ClCompile Include="TreeViewAdapter.cpp" />
+    <ClCompile Include="TreeViewNode.cpp" />
+    <ClCompile Include="UIThreadExecutor.cpp" />
+    <ClCompile Include="MenuBase.cpp" />
+    <ClCompile Include="MenuView.cpp" />
+    <ClCompile Include="PasteSymLinksClient.cpp" />
+    <ClCompile Include="PasteSymLinksServer.cpp" />
+    <ClCompile Include="ShellIconLoaderImpl.cpp" />
+    <ClCompile Include="ShellIconModel.cpp" />
+    <ClCompile Include="TabBarBackgroundContextMenu.cpp" />
+    <ClCompile Include="TabHistoryMenu.cpp" />
+    <ClCompile Include="HistoryModel.cpp" />
+    <ClCompile Include="LabelEditHandler.cpp" />
+    <ClCompile Include="MainFontSetter.cpp" />
+    <ClCompile Include="FontHelper.cpp" />
+    <ClCompile Include="RebarXmlStorage.cpp" />
+    <ClCompile Include="MainToolbarStorage.cpp" />
+    <ClCompile Include="NavigationHelper.cpp" />
+    <ClCompile Include="OneShotTimer.cpp" />
+    <ClCompile Include="OneShotTimerManager.cpp" />
+    <ClCompile Include="RebarRegistryStorage.cpp" />
+    <ClCompile Include="ShellEnumeratorImpl.cpp" />
+    <ClCompile Include="ShellItemsMenu.cpp" />
+    <ClCompile Include="SystemFontHelper.cpp" />
+    <ClCompile Include="TabParentItemsMenu.cpp" />
+    <ClCompile Include="TabRegistryStorage.cpp" />
+    <ClCompile Include="TabXmlStorage.cpp" />
+    <ClCompile Include="WindowThemeManagerImpl.cpp" />
+    <ClCompile Include="DefaultSettingsOptionsPage.cpp" />
+    <ClCompile Include="DriveEnumeratorImpl.cpp" />
+    <ClCompile Include="DriveModel.cpp" />
+    <ClCompile Include="DrivesToolbarView.cpp" />
+    <ClCompile Include="FilesFoldersOptionsPage.cpp" />
+    <ClCompile Include="GeneralOptionsPage.cpp" />
+    <ClCompile Include="OptionsPage.cpp" />
+    <ClCompile Include="SearchTabsDialog.cpp" />
+    <ClCompile Include="ShellWatcher.cpp" />
+    <ClCompile Include="ShellTreeView\ShellTreeNode.cpp" />
+    <ClCompile Include="TabsOptionsPage.cpp" />
+    <ClCompile Include="Theme.cpp" />
+    <ClCompile Include="ThemeWindowTracker.cpp" />
+    <ClCompile Include="ToolbarViewBase.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkIconManager.cpp" />
+    <ClCompile Include="DarkModeManagerImpl.cpp" />
+    <ClCompile Include="FolderView.cpp" />
+    <ClCompile Include="Bookmarks\UI\AddBookmarkDialog.cpp" />
+    <ClCompile Include="AddressBar.cpp" />
+    <ClCompile Include="ApplicationEditorDialog.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkClipboard.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkContextMenu.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkDataExchange.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkDropper.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkDropTargetDelegate.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkItem.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkNavigationController.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkRegistryStorage.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarksMainMenu.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkTree.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkXmlStorage.cpp" />
+    <ClCompile Include="DisplayWindow\DisplayWindow.cpp" />
+    <ClCompile Include="PreservedTab.cpp" />
+    <ClCompile Include="ShellBrowser\DocumentServiceProvider.cpp" />
+    <ClCompile Include="ShellBrowser\Filtering.cpp" />
+    <ClCompile Include="ShellBrowser\HistoryEntry.cpp" />
+    <ClCompile Include="ShellBrowser\ShellNavigationController.cpp" />
+    <ClCompile Include="ShellBrowser\PreservedShellBrowser.cpp" />
+    <ClCompile Include="ShellBrowser\PreservedHistoryEntry.cpp" />
+    <ClCompile Include="ShellBrowser\WebBrowserApp.cpp" />
+    <ClCompile Include="ShellTreeView\DirectoryModificationHandler.cpp" />
+    <ClCompile Include="ShellTreeView\DropTarget.cpp" />
+    <ClCompile Include="ShellTreeView\ShellTreeView.cpp" />
+    <ClCompile Include="ShellView.cpp" />
+    <ClCompile Include="Bookmarks\BookmarkHelper.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkListPresenter.cpp" />
+    <ClCompile Include="Bookmarks\UI\BookmarkTreePresenter.cpp" />
+    <ClCompile Include="ColorRuleEditorDialog.cpp" />
+    <ClCompile Include="CommandLine.cpp" />
+    <ClCompile Include="CustomizeColorsDialog.cpp" />
+    <ClCompile Include="DestroyFilesDialog.cpp" />
+    <ClCompile Include="DialogStorageHelper.cpp" />
+    <ClCompile Include="DisplayColoursDialog.cpp" />
+    <ClCompile Include="DisplayWindow.cpp" />
+    <ClCompile Include="DrivesToolbar.cpp" />
+    <ClCompile Include="Explorer++.cpp" />
+    <ClCompile Include="FilterDialog.cpp" />
+    <ClCompile Include="DriveWatcherImpl.cpp" />
+    <ClCompile Include="FoldersPaneView.cpp" />
+    <ClCompile Include="NewMenuClient.cpp" />
+    <ClCompile Include="BrowserViewImpl.cpp" />
+    <ClCompile Include="AcceleratorHelper.cpp" />
+    <ClCompile Include="ServiceProvider.cpp" />
+    <ClCompile Include="MainToolbar.cpp" />
+    <ClCompile Include="MainWndSwitch.cpp" />
+    <ClCompile Include="Bookmarks\UI\ManageBookmarksDialog.cpp" />
+    <ClCompile Include="MassRenameDialog.cpp" />
+    <ClCompile Include="MergeFilesDialog.cpp" />
+    <ClCompile Include="MsgHandler.cpp" />
+    <ClCompile Include="OptionsDialog.cpp" />
+    <ClCompile Include="FileProgressSink.cpp" />
+    <ClCompile Include="RenameTabDialog.cpp" />
+    <ClCompile Include="ResourceHelper.cpp" />
+    <ClCompile Include="SearchDialog.cpp" />
+    <ClCompile Include="SelectColumnsDialog.cpp" />
+    <ClCompile Include="SetDefaultColumnsDialog.cpp" />
+    <ClCompile Include="SetFileAttributesDialog.cpp" />
+    <ClCompile Include="ShellBrowser\BrowsingHandler.cpp" />
+    <ClCompile Include="ShellBrowser\ColumnDataRetrieval.cpp" />
+    <ClCompile Include="ShellBrowser\ColumnManager.cpp" />
+    <ClCompile Include="ShellBrowser\DirectoryModificationHandler.cpp" />
+    <ClCompile Include="ShellBrowser\GroupManager.cpp" />
+    <ClCompile Include="ShellBrowser\HandleThumbnails.cpp" />
+    <ClCompile Include="ShellBrowser\DropTarget.cpp" />
+    <ClCompile Include="ShellBrowser\ShellBrowserImpl.cpp" />
+    <ClCompile Include="ShellBrowser\ListView.cpp" />
+    <ClCompile Include="ShellBrowser\SortHelper.cpp" />
+    <ClCompile Include="ShellBrowser\SortManager.cpp" />
+    <ClCompile Include="ShellBrowser\TileView.cpp" />
+    <ClCompile Include="ShellBrowser\ViewModes.cpp" />
+    <ClCompile Include="SplitFileDialog.cpp" />
+    <ClCompile Include="StatusBar.cpp" />
+    <ClCompile Include="stdafx.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">Create</PrecompiledHeader>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">false</MultiProcessorCompilation>
+    </ClCompile>
+    <ClCompile Include="Tab.cpp" />
+    <ClCompile Include="TabBar.cpp" />
+    <ClCompile Include="TabHandler.cpp" />
+    <ClCompile Include="TabRestorer.cpp" />
+    <ClCompile Include="TabRestorerMenu.cpp" />
+    <ClCompile Include="TaskbarTabManager.cpp" />
+    <ClCompile Include="ThirdPartyCreditsDialog.cpp" />
+    <ClCompile Include="ApplicationToolbar.cpp" />
+    <ClCompile Include="Version.cpp" />
+    <ClCompile Include="VersionHelper.cpp" />
+    <ClCompile Include="ViewBase.cpp" />
+    <ClCompile Include="ViewsMenu.cpp" />
+    <ClCompile Include="WildcardSelectDialog.cpp" />
+    <ClCompile Include="Win32ResourceLoader.cpp" />
+    <ClCompile Include="WindowMenuView.cpp" />
+    <ClCompile Include="WindowOptionsPage.cpp" />
+    <ClCompile Include="WindowRegistryStorage.cpp" />
+    <ClCompile Include="WindowStorage.cpp" />
+    <ClCompile Include="WindowXmlStorage.cpp" />
+    <ClCompile Include="WinMain.cpp" />
+    <ClCompile Include="XmlAppStorage.cpp" />
+    <ClCompile Include="XmlAppStorageFactory.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\targetver.h" />
+    <ClInclude Include="AboutDialog.h" />
+    <ClInclude Include="Accelerator.h" />
+    <ClInclude Include="AcceleratorManager.h" />
+    <ClInclude Include="AcceleratorMappings.h" />
+    <ClInclude Include="AddressBarViewDelegate.h" />
+    <ClInclude Include="AddressBarView.h" />
+    <ClInclude Include="App.h" />
+    <ClInclude Include="AppController.h" />
+    <ClInclude Include="AppInfo.h" />
+    <ClInclude Include="AppServices.h" />
+    <ClInclude Include="AppStorage.h" />
+    <ClInclude Include="BrowserView.h" />
+    <ClInclude Include="CustomDropHelper.h" />
+    <ClInclude Include="FmtWrapper.h" />
+    <ClInclude Include="IconFetcher.h" />
+    <ClInclude Include="BaseDialog.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkColumn.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkColumnModel.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkItemCreationDelegate.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkListViewContextMenu.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkListViewItem.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkListViewModel.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarksMenu.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkTreeViewAdapter.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkTreeViewContextMenu.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkTreeViewNode.h" />
+    <ClInclude Include="Bookmarks\UI\ManageBookmarksViewsMenu.h" />
+    <ClInclude Include="Bookmarks\UI\OrganizeBookmarksContextMenu.h" />
+    <ClInclude Include="Bookmarks\UI\OrganizeBookmarksContextMenuDelegate.h" />
+    <ClInclude Include="BrowserCommands.h" />
+    <ClInclude Include="BrowserPaneView.h" />
+    <ClInclude Include="BrowserWindowFactory.h" />
+    <ClInclude Include="BrowserWindowFactoryImpl.h" />
+    <ClInclude Include="ChangeNotifyMode.h" />
+    <ClInclude Include="ClangCLLibs.h" />
+    <ClInclude Include="ColorProvider.h" />
+    <ClInclude Include="BrowserCommandTarget.h" />
+    <ClInclude Include="BrowserCommandTargetManager.h" />
+    <ClInclude Include="ComStaThreadPoolExecutor.h" />
+    <ClInclude Include="ConfigRegistryStorage.h" />
+    <ClInclude Include="ConfigXmlStorage.h" />
+    <ClInclude Include="CustomizableToolbarView.h" />
+    <ClInclude Include="DarkModeColorProvider.h" />
+    <ClInclude Include="DarkModeManager.h" />
+    <ClInclude Include="DefaultIconType.h" />
+    <ClInclude Include="DialogHelper.h" />
+    <ClInclude Include="DirectoryWatcher.h" />
+    <ClInclude Include="DirectoryWatcherFactory.h" />
+    <ClInclude Include="DirectoryWatcherFactoryImpl.h" />
+    <ClInclude Include="DisplayWindow\DisplayWindowContextMenu.h" />
+    <ClInclude Include="FileOperations.h" />
+    <ClInclude Include="FoldersPane.h" />
+    <ClInclude Include="FoldersPaneToolbar.h" />
+    <ClInclude Include="FoldersPaneToolbarView.h" />
+    <ClInclude Include="IconModel.h" />
+    <ClInclude Include="IconUpdateCallback.h" />
+    <ClInclude Include="InsertMarkPosition.h" />
+    <ClInclude Include="ItemStateOp.h" />
+    <ClInclude Include="JumpListHelper.h" />
+    <ClInclude Include="LightModeColorProvider.h" />
+    <ClInclude Include="ListView.h" />
+    <ClInclude Include="ListViewColumn.h" />
+    <ClInclude Include="ListViewColumnsMenu.h" />
+    <ClInclude Include="ListViewColumnModel.h" />
+    <ClInclude Include="ListViewDelegate.h" />
+    <ClInclude Include="ListViewItem.h" />
+    <ClInclude Include="ListViewModel.h" />
+    <ClInclude Include="MainMenu.h" />
+    <ClInclude Include="MainRebar.h" />
+    <ClInclude Include="ShellItemContextMenuHelper.h" />
+    <ClInclude Include="TabBarView.h" />
+    <ClInclude Include="TabBarViewImageListManager.h" />
+    <ClInclude Include="MainToolbarLayout.h" />
+    <ClInclude Include="MainToolbarView.h" />
+    <ClInclude Include="MassRenameHelper.h" />
+    <ClInclude Include="MassRenameTokensMenu.h" />
+    <ClInclude Include="MenuItemCallbacks.h" />
+    <ClInclude Include="MenuItemKey.h" />
+    <ClInclude Include="MenuItemParams.h" />
+    <ClInclude Include="MouseEvent.h" />
+    <ClInclude Include="NoOpMenuHelpTextHost.h" />
+    <ClInclude Include="PidlUpdater.h" />
+    <ClInclude Include="PlatformContext.h" />
+    <ClInclude Include="PlatformContextImpl.h" />
+    <ClInclude Include="PopupMenuView.h" />
+    <ClInclude Include="RebarBand.h" />
+    <ClInclude Include="RebarBandView.h" />
+    <ClInclude Include="RebarViewDelegate.h" />
+    <ClInclude Include="ResourceIconModel.h" />
+    <ClInclude Include="RootMenuView.h" />
+    <ClInclude Include="SearchResultsItemContextMenu.h" />
+    <ClInclude Include="SearchTabsListViewModel.h" />
+    <ClInclude Include="SelectionType.h" />
+    <ClInclude Include="SessionRestorer.h" />
+    <ClInclude Include="ShellBackgroundContextMenu.h" />
+    <ClInclude Include="ShellBrowser\ShellBrowserFactory.h" />
+    <ClInclude Include="ShellBrowser\ShellBrowserFactoryImpl.h" />
+    <ClInclude Include="ShellContext.h" />
+    <ClInclude Include="ShellContextMenu.h" />
+    <ClInclude Include="ShellEntry.h" />
+    <ClInclude Include="ShellItemContextMenu.h" />
+    <ClInclude Include="ShellItemFilter.h" />
+    <ClInclude Include="ShellEntryCollection.h" />
+    <ClInclude Include="ShellNameParser.h" />
+    <ClInclude Include="ShellNameParserImpl.h" />
+    <ClInclude Include="ShellWatcherManager.h" />
+    <ClInclude Include="SortGroupMenu.h" />
+    <ClInclude Include="StockIconModel.h" />
+    <ClInclude Include="SubMenuItemParams.h" />
+    <ClInclude Include="TabBarBackingView.h" />
+    <ClInclude Include="TabBarBackingViewDelegate.h" />
+    <ClInclude Include="TabContextMenu.h" />
+    <ClInclude Include="TabView.h" />
+    <ClInclude Include="TabViewDelegate.h" />
+    <ClInclude Include="DefaultAccelerators.h" />
+    <ClInclude Include="AdvancedOptionsPage.h" />
+    <ClInclude Include="AppearanceOptionsPage.h" />
+    <ClInclude Include="Application.h" />
+    <ClInclude Include="ApplicationContextMenu.h" />
+    <ClInclude Include="ApplicationDropper.h" />
+    <ClInclude Include="ApplicationExecutor.h" />
+    <ClInclude Include="ApplicationExecutorImpl.h" />
+    <ClInclude Include="ApplicationModel.h" />
+    <ClInclude Include="ApplicationHelper.h" />
+    <ClInclude Include="ApplicationToolbarRegistryStorage.h" />
+    <ClInclude Include="ApplicationToolbarView.h" />
+    <ClInclude Include="ApplicationToolbarXmlStorage.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarksToolbar.h" />
+    <ClInclude Include="Bookmarks\UI\Views\BookmarksToolbarView.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkMenuDropTarget.h" />
+    <ClInclude Include="BrowserCommandController.h" />
+    <ClInclude Include="BrowserPane.h" />
+    <ClInclude Include="BrowserWindow.h" />
+    <ClInclude Include="ClipboardOperations.h" />
+    <ClInclude Include="ColorRule.h" />
+    <ClInclude Include="ColorRuleListView.h" />
+    <ClInclude Include="ColorRuleModel.h" />
+    <ClInclude Include="ColorRuleModelFactory.h" />
+    <ClInclude Include="ColorRuleRegistryStorage.h" />
+    <ClInclude Include="ColorRuleXmlStorage.h" />
+    <ClInclude Include="ColumnRegistryStorage.h" />
+    <ClInclude Include="ColumnStorage.h" />
+    <ClInclude Include="ColumnXmlStorage.h" />
+    <ClInclude Include="CommandLineSplitter.h" />
+    <ClInclude Include="CustomFont.h" />
+    <ClInclude Include="CustomFontStorage.h" />
+    <ClInclude Include="DefaultColumnRegistryStorage.h" />
+    <ClInclude Include="DefaultColumnXmlStorage.h" />
+    <ClInclude Include="DirectoryOperationsHelper.h" />
+    <ClInclude Include="DisplayWindowDefaults.h" />
+    <ClInclude Include="EventScope.h" />
+    <ClInclude Include="EventWindow.h" />
+    <ClInclude Include="ExitCode.h" />
+    <ClInclude Include="Feature.h" />
+    <ClInclude Include="FeatureList.h" />
+    <ClInclude Include="FileSystemWatcher.h" />
+    <ClInclude Include="FontsOptionsPage.h" />
+    <ClInclude Include="FrequentLocationsMenu.h" />
+    <ClInclude Include="FrequentLocationsModel.h" />
+    <ClInclude Include="FrequentLocationsRegistryStorage.h" />
+    <ClInclude Include="FrequentLocationsStorageHelper.h" />
+    <ClInclude Include="FrequentLocationsTracker.h" />
+    <ClInclude Include="FrequentLocationsXmlStorage.h" />
+    <ClInclude Include="HistoryMenu.h" />
+    <ClInclude Include="IconFetcherImpl.h" />
+    <ClInclude Include="HistoryTracker.h" />
+    <ClInclude Include="IconSet.h" />
+    <ClInclude Include="ScopedBrowserCommandTarget.h" />
+    <ClInclude Include="SearchTabsModel.h" />
+    <ClInclude Include="ShellBrowser\ColumnHelper.h" />
+    <ClInclude Include="ShellBrowser\NavigationEvents.h" />
+    <ClInclude Include="ShellBrowser\ShellBrowserEvents.h" />
+    <ClInclude Include="StatusBar.h" />
+    <ClInclude Include="StatusBarView.h" />
+    <ClInclude Include="TabEvents.h" />
+    <ClInclude Include="LocationVisitInfo.h" />
+    <ClInclude Include="BrowserList.h" />
+    <ClInclude Include="MainRebarView.h" />
+    <ClInclude Include="ModelessDialogHelper.h" />
+    <ClInclude Include="ModelessDialogList.h" />
+    <ClInclude Include="ProcessManager.h" />
+    <ClInclude Include="RebarView.h" />
+    <ClInclude Include="RegistryAppStorage.h" />
+    <ClInclude Include="RegistryAppStorageFactory.h" />
+    <ClInclude Include="Runtime.h" />
+    <ClInclude Include="RuntimeHelper.h" />
+    <ClInclude Include="ShellBrowser\NavigationManager.h" />
+    <ClInclude Include="ShellBrowser\NavigationRequest.h" />
+    <ClInclude Include="ShellBrowser\NavigationRequestDelegate.h" />
+    <ClInclude Include="ShellEnumerator.h" />
+    <ClInclude Include="StartupCommandLineProcessor.h" />
+    <ClInclude Include="StartupFoldersRegistryStorage.h" />
+    <ClInclude Include="StartupFoldersXmlStorage.h" />
+    <ClInclude Include="StartupOptionsPage.h" />
+    <ClInclude Include="Storage.h" />
+    <ClInclude Include="TabList.h" />
+    <ClInclude Include="TestHelper.h" />
+    <ClInclude Include="ThemeManager.h" />
+    <ClInclude Include="WindowThemeManager.h" />
+    <ClInclude Include="ToolbarBase.h" />
+    <ClInclude Include="ToolbarOptionsMenu.h" />
+    <ClInclude Include="ToolbarOverflowMenu.h" />
+    <ClInclude Include="ToolbarView.h" />
+    <ClInclude Include="ToolsMenu.h" />
+    <ClInclude Include="TreeView.h" />
+    <ClInclude Include="TreeViewAdapter.h" />
+    <ClInclude Include="TreeViewDelegate.h" />
+    <ClInclude Include="TreeViewNode.h" />
+    <ClInclude Include="UIThreadExecutor.h" />
+    <ClInclude Include="MenuBase.h" />
+    <ClInclude Include="MenuView.h" />
+    <ClInclude Include="PasteSymLinksClient.h" />
+    <ClInclude Include="PasteSymLinksServer.h" />
+    <ClInclude Include="PasteSymLinksServerClientBase.h" />
+    <ClInclude Include="ResourceLoader.h" />
+    <ClInclude Include="ShellIconLoader.h" />
+    <ClInclude Include="ShellIconLoaderImpl.h" />
+    <ClInclude Include="ShellIconModel.h" />
+    <ClInclude Include="TabBarBackgroundContextMenu.h" />
+    <ClInclude Include="TabHistoryMenu.h" />
+    <ClInclude Include="HistoryModel.h" />
+    <ClInclude Include="LabelEditHandler.h" />
+    <ClInclude Include="Literals.h" />
+    <ClInclude Include="MainFontSetter.h" />
+    <ClInclude Include="FontHelper.h" />
+    <ClInclude Include="RebarBandStorageData.h" />
+    <ClInclude Include="RebarXmlStorage.h" />
+    <ClInclude Include="MainToolbarStorage.h" />
+    <ClInclude Include="NavigationHelper.h" />
+    <ClInclude Include="OneShotTimer.h" />
+    <ClInclude Include="OneShotTimerManager.h" />
+    <ClInclude Include="RebarRegistryStorage.h" />
+    <ClInclude Include="ShellBrowser\ShellBrowser.h" />
+    <ClInclude Include="ShellEnumeratorImpl.h" />
+    <ClInclude Include="ShellItemsMenu.h" />
+    <ClInclude Include="SystemFontHelper.h" />
+    <ClInclude Include="TabParentItemsMenu.h" />
+    <ClInclude Include="TabRegistryStorage.h" />
+    <ClInclude Include="TabStorage.h" />
+    <ClInclude Include="TabXmlStorage.h" />
+    <ClInclude Include="WindowThemeManagerImpl.h" />
+    <ClInclude Include="DefaultSettingsOptionsPage.h" />
+    <ClInclude Include="DialogStorageHelper.h" />
+    <ClInclude Include="DriveEnumerator.h" />
+    <ClInclude Include="DriveEnumeratorImpl.h" />
+    <ClInclude Include="DriveModel.h" />
+    <ClInclude Include="DrivesToolbarView.h" />
+    <ClInclude Include="DriveWatcher.h" />
+    <ClInclude Include="FilesFoldersOptionsPage.h" />
+    <ClInclude Include="GeneralOptionsPage.h" />
+    <ClInclude Include="OptionsPage.h" />
+    <ClInclude Include="SearchTabsDialog.h" />
+    <ClInclude Include="ShellWatcher.h" />
+    <ClInclude Include="ShellTreeView\ShellTreeNode.h" />
+    <ClInclude Include="TabsOptionsPage.h" />
+    <ClInclude Include="Theme.h" />
+    <ClInclude Include="ThemeWindowTracker.h" />
+    <ClInclude Include="ToolbarViewBase.h" />
+    <ClInclude Include="Bookmarks\BookmarkIconManager.h" />
+    <ClInclude Include="DarkModeManagerImpl.h" />
+    <ClInclude Include="FolderView.h" />
+    <ClInclude Include="Bookmarks\UI\AddBookmarkDialog.h" />
+    <ClInclude Include="AddressBar.h" />
+    <ClInclude Include="ApplicationEditorDialog.h" />
+    <ClInclude Include="Bookmarks\BookmarkClipboard.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkContextMenu.h" />
+    <ClInclude Include="Bookmarks\BookmarkDataExchange.h" />
+    <ClInclude Include="Bookmarks\BookmarkDropper.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkDropTargetDelegate.h" />
+    <ClInclude Include="Bookmarks\BookmarkHelper.h" />
+    <ClInclude Include="Bookmarks\BookmarkItem.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkListPresenter.h" />
+    <ClInclude Include="Bookmarks\BookmarkNavigationController.h" />
+    <ClInclude Include="Bookmarks\BookmarkNavigatorInterface.h" />
+    <ClInclude Include="Bookmarks\BookmarkRegistryStorage.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarksMainMenu.h" />
+    <ClInclude Include="Bookmarks\BookmarkStorage.h" />
+    <ClInclude Include="Bookmarks\BookmarkTree.h" />
+    <ClInclude Include="Bookmarks\UI\BookmarkTreePresenter.h" />
+    <ClInclude Include="Bookmarks\BookmarkXmlStorage.h" />
+    <ClInclude Include="ColorRuleEditorDialog.h" />
+    <ClInclude Include="CommandLine.h" />
+    <ClInclude Include="CustomizeColorsDialog.h" />
+    <ClInclude Include="DefaultColumns.h" />
+    <ClInclude Include="DestroyFilesDialog.h" />
+    <ClInclude Include="DialogConstants.h" />
+    <ClInclude Include="DisplayColoursDialog.h" />
+    <ClInclude Include="DisplayWindow\DisplayWindow.h" />
+    <ClInclude Include="DrivesToolbar.h" />
+    <ClInclude Include="Explorer++.h" />
+    <ClInclude Include="Explorer++VersionInfo.h" />
+    <ClInclude Include="FilterDialog.h" />
+    <ClInclude Include="DriveWatcherImpl.h" />
+    <ClInclude Include="FoldersPaneView.h" />
+    <ClInclude Include="Icon.h" />
+    <ClInclude Include="IconMappings.h" />
+    <ClInclude Include="NewMenuClient.h" />
+    <ClInclude Include="ServiceProvider.h" />
+    <ClInclude Include="MainResource.h" />
+    <ClInclude Include="MainToolbar.h" />
+    <ClInclude Include="BrowserViewImpl.h" />
+    <ClInclude Include="Bookmarks\UI\ManageBookmarksDialog.h" />
+    <ClInclude Include="MassRenameDialog.h" />
+    <ClInclude Include="AcceleratorHelper.h" />
+    <ClInclude Include="MergeFilesDialog.h" />
+    <ClInclude Include="NavigationController.h" />
+    <ClInclude Include="NoTranslationResource.h" />
+    <ClInclude Include="Config.h" />
+    <ClInclude Include="OptionsDialog.h" />
+    <ClInclude Include="FileProgressSink.h" />
+    <ClInclude Include="PreservedTab.h" />
+    <ClInclude Include="RenameTabDialog.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="ResourceHelper.h" />
+    <ClInclude Include="SearchDialog.h" />
+    <ClInclude Include="SelectColumnsDialog.h" />
+    <ClInclude Include="SetDefaultColumnsDialog.h" />
+    <ClInclude Include="SetFileAttributesDialog.h" />
+    <ClInclude Include="ShellBrowser\ColumnDataRetrieval.h" />
+    <ClInclude Include="ShellBrowser\Columns.h" />
+    <ClInclude Include="ShellBrowser\DocumentServiceProvider.h" />
+    <ClInclude Include="ShellBrowser\FolderSettings.h" />
+    <ClInclude Include="ShellBrowser\HistoryEntry.h" />
+    <ClInclude Include="ShellBrowser\ShellNavigationController.h" />
+    <ClInclude Include="ShellBrowser\NavigateParams.h" />
+    <ClInclude Include="ShellBrowser\PreservedShellBrowser.h" />
+    <ClInclude Include="ShellBrowser\PreservedHistoryEntry.h" />
+    <ClInclude Include="ShellBrowser\ShellBrowserImpl.h" />
+    <ClInclude Include="ShellBrowser\ItemData.h" />
+    <ClInclude Include="ShellBrowser\SortHelper.h" />
+    <ClInclude Include="ShellBrowser\SortModes.h" />
+    <ClInclude Include="ShellBrowser\ViewModes.h" />
+    <ClInclude Include="ShellBrowser\WebBrowserApp.h" />
+    <ClInclude Include="ShellTreeView\ShellTreeView.h" />
+    <ClInclude Include="ShellView.h" />
+    <ClInclude Include="SplitFileDialog.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="Tab.h" />
+    <ClInclude Include="TabBarBacking.h" />
+    <ClInclude Include="TabBar.h" />
+    <ClInclude Include="TabRestorer.h" />
+    <ClInclude Include="TabRestorerMenu.h" />
+    <ClInclude Include="TaskbarTabManager.h" />
+    <ClInclude Include="ThirdPartyCreditsDialog.h" />
+    <ClInclude Include="MainToolbarButtonId.h" />
+    <ClInclude Include="ApplicationToolbar.h" />
+    <ClInclude Include="ValueWrapper.h" />
+    <ClInclude Include="Version.h" />
+    <ClInclude Include="VersionHelper.h" />
+    <ClInclude Include="LayoutDefaults.h" />
+    <ClInclude Include="ViewBase.h" />
+    <ClInclude Include="ViewModeHelper.h" />
+    <ClInclude Include="ViewsMenu.h" />
+    <ClInclude Include="WildcardSelectDialog.h" />
+    <ClInclude Include="Win32ResourceLoader.h" />
+    <ClInclude Include="WindowMenuView.h" />
+    <ClInclude Include="WindowOptionsPage.h" />
+    <ClInclude Include="WindowRegistryStorage.h" />
+    <ClInclude Include="WindowStorage.h" />
+    <ClInclude Include="WindowXmlStorage.h" />
+    <ClInclude Include="XmlAppStorage.h" />
+    <ClInclude Include="XmlAppStorageFactory.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="res\Explorer++.ico" />
+    <None Include="VersionConstants.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Explorer++.rc">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">true</ExcludedFromBuild>
+    </ResourceCompile>
+    <ResourceCompile Include="Explorer++VersionInfo.rc">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">true</ExcludedFromBuild>
+    </ResourceCompile>
+    <ResourceCompile Include="Explorer++_NoTranslation.rc">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Asan|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug-Clang|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release-Clang|ARM64'">true</ExcludedFromBuild>
+    </ResourceCompile>
+    <ResourceCompile Include="Explorer++Main.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="Explorer++.exe.manifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Helper\Helper.vcxproj">
+      <Project>{faadbe00-9376-45f8-aeac-1ba3a8e58a1d}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+  <ProjectExtensions>
+    <VisualStudio>
+      <UserProperties RESOURCE_FILE="Explorer++.rc" />
+    </VisualStudio>
+  </ProjectExtensions>
+</Project>

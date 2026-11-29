@@ -1,0 +1,138 @@
+// Copyright (C) Explorer++ Project
+// SPDX-License-Identifier: GPL-3.0-only
+// See LICENSE in the top level directory
+
+#include "stdafx.h"
+#include "AboutDialog.h"
+#include "FmtWrapper.h"
+#include "MainResource.h"
+#include "ResourceLoader.h"
+#include "ThirdPartyCreditsDialog.h"
+#include "Version.h"
+#include "VersionHelper.h"
+#include "../Helper/WindowHelper.h"
+#include <fmt/xchar.h>
+
+AboutDialog *AboutDialog::Create(const ResourceLoader *resourceLoader, HWND hParent)
+{
+	return new AboutDialog(resourceLoader, hParent);
+}
+
+AboutDialog::AboutDialog(const ResourceLoader *resourceLoader, HWND hParent) :
+	BaseDialog(resourceLoader, IDD_ABOUT, hParent, DialogSizingType::None)
+{
+}
+
+INT_PTR AboutDialog::OnInitDialog()
+{
+	m_mainIcon.reset(static_cast<HICON>(LoadImage(GetModuleHandle(nullptr),
+		MAKEINTRESOURCE(IDI_MAIN), IMAGE_ICON, 48, 48, LR_DEFAULTCOLOR)));
+	SendDlgItemMessage(m_hDlg, IDC_ABOUT_STATIC_IMAGE, STM_SETICON,
+		reinterpret_cast<WPARAM>(m_mainIcon.get()), 0);
+
+	std::wstring versionTemplate = m_resourceLoader->LoadString(IDS_ABOUT_VERSION);
+	std::wstring platform;
+
+	// Indicate which platform we are building for in the version string.
+	switch (VersionHelper::GetPlatform())
+	{
+	case VersionHelper::Platform::x86:
+		platform = m_resourceLoader->LoadString(IDS_ABOUT_32BIT_BUILD);
+		break;
+
+	case VersionHelper::Platform::x64:
+		platform = m_resourceLoader->LoadString(IDS_ABOUT_64BIT_BUILD);
+		break;
+
+	case VersionHelper::Platform::Arm64:
+		platform = m_resourceLoader->LoadString(IDS_ABOUT_ARM64_BUILD);
+		break;
+	}
+
+	std::wstring versionAndReleaseMode = VersionHelper::GetVersion().GetString();
+	std::wstring releaseMode;
+
+	switch (VersionHelper::GetChannel())
+	{
+	case VersionHelper::Channel::Stable:
+		// There is no release mode shown when building a stable release.
+		break;
+
+	case VersionHelper::Channel::Beta:
+		releaseMode = m_resourceLoader->LoadString(IDS_RELEASE_MODE_BETA);
+		break;
+
+	case VersionHelper::Channel::Dev:
+		releaseMode = m_resourceLoader->LoadString(IDS_RELEASE_MODE_DEV);
+		break;
+	}
+
+	if (!releaseMode.empty())
+	{
+		versionAndReleaseMode += L" " + releaseMode;
+	}
+
+	std::wstring version = fmt::format(fmt::runtime(versionTemplate),
+		fmt::arg(L"version_string", versionAndReleaseMode), fmt::arg(L"platform", platform));
+
+	std::wstring buildDateTemplate = m_resourceLoader->LoadString(IDS_ABOUT_BUILD_DATE);
+	std::wstring buildDate = fmt::format(fmt::runtime(buildDateTemplate),
+		fmt::arg(L"build_date", VersionHelper::GetBuildDate()));
+
+	std::wstring versionInfo = version + L"\r\n\r\n" + buildDate;
+	SetDlgItemText(m_hDlg, IDC_VERSION_INFORMATION, versionInfo.c_str());
+
+	CenterWindow(GetParent(m_hDlg), m_hDlg);
+
+	return TRUE;
+}
+
+INT_PTR AboutDialog::OnCommand(WPARAM wParam, LPARAM lParam)
+{
+	UNREFERENCED_PARAMETER(lParam);
+
+	switch (LOWORD(wParam))
+	{
+	case IDOK:
+		EndDialog(m_hDlg, 1);
+		break;
+
+	case IDCANCEL:
+		EndDialog(m_hDlg, 0);
+		break;
+	}
+
+	return 0;
+}
+
+INT_PTR AboutDialog::OnNotify(NMHDR *pnmhdr)
+{
+	switch (pnmhdr->code)
+	{
+	case NM_CLICK:
+	case NM_RETURN:
+	{
+		if (pnmhdr->idFrom == IDC_SITELINK)
+		{
+			auto pnmlink = reinterpret_cast<PNMLINK>(pnmhdr);
+
+			ShellExecute(nullptr, L"open", pnmlink->item.szUrl, nullptr, nullptr, SW_SHOWNORMAL);
+		}
+		else if (pnmhdr->idFrom == IDC_THIRD_PARTY_CREDITS_LINK)
+		{
+			auto *thirdPartyCreditsDialog =
+				ThirdPartyCreditsDialog::Create(m_resourceLoader, m_hDlg);
+			thirdPartyCreditsDialog->ShowModalDialog();
+		}
+	}
+	break;
+	}
+
+	return 0;
+}
+
+INT_PTR AboutDialog::OnClose()
+{
+	EndDialog(m_hDlg, 0);
+	return 0;
+}

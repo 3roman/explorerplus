@@ -1,0 +1,114 @@
+// Copyright (C) Explorer++ Project
+// SPDX-License-Identifier: GPL-3.0-only
+// See LICENSE in the top level directory
+
+#pragma once
+
+#include "Bookmarks/BookmarkItem.h"
+#include "Bookmarks/BookmarkNavigatorInterface.h"
+#include "Bookmarks/UI/BookmarkColumn.h"
+#include "Bookmarks/UI/BookmarkDropTargetDelegate.h"
+#include "Bookmarks/UI/OrganizeBookmarksContextMenuDelegate.h"
+#include "ListViewDelegate.h"
+#include "../Helper/SortDirection.h"
+#include <memory>
+#include <optional>
+
+class AcceleratorManager;
+class AppServices;
+class BookmarkColumnModel;
+class BookmarkIconManager;
+class BookmarkListViewModel;
+class BookmarkTree;
+class BrowserList;
+struct Config;
+class ListView;
+class PlatformContext;
+class ResourceLoader;
+
+// Displays a set of bookmarks and bookmark folders within a ListView instance.
+class BookmarkListPresenter :
+	public BookmarkNavigatorInterface,
+	public OrganizeBookmarksContextMenuDelegate,
+	private BookmarkDropTargetDelegate,
+	private ListViewDelegate
+{
+public:
+	BookmarkListPresenter(std::unique_ptr<ListView> view, const BookmarkColumnModel &columnModel,
+		std::optional<BookmarkColumn> sortColumn, SortDirection sortDirection,
+		AppServices *appServices);
+	~BookmarkListPresenter();
+
+	ListView *GetView();
+	const ListView *GetView() const;
+
+	BookmarkItem *GetCurrentFolder();
+	const BookmarkItem *GetCurrentFolder() const;
+
+	// BookmarkNavigatorInterface
+	void NavigateToBookmarkFolder(BookmarkItem *bookmarkFolder,
+		const BookmarkHistoryEntry *entry = nullptr) override;
+	boost::signals2::connection AddNavigationCompletedObserver(
+		const BookmarkNavigationCompletedSignal::slot_type &observer,
+		boost::signals2::connect_position position = boost::signals2::at_back) override;
+
+	// OrganizeBookmarksContextMenuDelegate
+	bool CanSelectAllItems() const override;
+	void SelectAllItems() override;
+	RawBookmarkItems GetSelectedItems() const override;
+	RawBookmarkItems GetSelectedChildItems(const BookmarkItem *targetFolder) const override;
+
+	// BookmarkItemCreationDelegate
+	void CreateBookmark(BookmarkItem *parentFolder, size_t index) override;
+	void CreateFolder(BookmarkItem *parentFolder, size_t index) override;
+
+	BookmarkColumnModel *GetColumnModel();
+	const BookmarkColumnModel *GetColumnModel() const;
+	std::optional<BookmarkColumn> GetSortColumn() const;
+	SortDirection GetSortDirection() const;
+	void SetSortDetails(std::optional<BookmarkColumn> sortColumn, SortDirection direction);
+
+	ListViewDelegate *GetDelegateForTesting();
+	BookmarkListViewModel *GetModelForTesting();
+	const BookmarkListViewModel *GetModelForTesting() const;
+
+private:
+	static inline const double FOLDER_CENTRAL_RECT_INDENT_PERCENTAGE = 0.2;
+
+	// ListViewDelegate
+	void OnItemsActivated(const std::vector<ListViewItem *> &items) override;
+	bool OnItemRenamed(ListViewItem *item, const std::wstring &name) override;
+	void OnItemsRemoved(const std::vector<ListViewItem *> &items, RemoveMode removeMode) override;
+	void OnItemsCopied(const std::vector<ListViewItem *> &items) override;
+	void OnItemsCut(const std::vector<ListViewItem *> &items) override;
+	void OnPaste(ListViewItem *lastSelectedItemOpt) override;
+	void OnShowBackgroundContextMenu(const POINT &ptScreen) override;
+	void OnShowItemContextMenu(const std::vector<ListViewItem *> &items,
+		const POINT &ptScreen) override;
+	void OnBeginDrag(const std::vector<ListViewItem *> &items) override;
+
+	// BookmarkDropTargetDelegate
+	DropLocation GetDropLocation(const POINT &pt) override;
+	void UpdateUiForDropLocation(const DropLocation &dropLocation) override;
+	void ResetDropUiState() override;
+
+	void RemoveDropHighlight();
+
+	void OnSortOrderChanged();
+
+	RawBookmarkItems GetBookmarksForItems(const std::vector<ListViewItem *> &items) const;
+
+	std::unique_ptr<BookmarkListViewModel> m_model;
+	const std::unique_ptr<ListView> m_view;
+	BookmarkTree *const m_bookmarkTree;
+	const BrowserList *const m_browserList;
+	const Config *const m_config;
+	const AcceleratorManager *const m_acceleratorManager;
+	const ResourceLoader *const m_resourceLoader;
+	PlatformContext *const m_platformContext;
+	std::unique_ptr<BookmarkIconManager> m_bookmarkIconManager;
+	BookmarkItem *m_currentBookmarkFolder = nullptr;
+	BookmarkNavigationCompletedSignal m_navigationCompletedSignal;
+
+	std::optional<std::wstring> m_highlightedItemGuid;
+};
