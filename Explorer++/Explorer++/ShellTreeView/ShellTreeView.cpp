@@ -26,6 +26,7 @@
 #include "DialogHelper.h"
 #include "DirectoryOperationsHelper.h"
 #include "FileOperations.h"
+#include "IconFetcher.h"
 #include "LabelEditHandler.h"
 #include "MainResource.h"
 #include "PlatformContext.h"
@@ -55,6 +56,115 @@
 #include <Shlwapi.h>
 #include <propkey.h>
 #include <windowsx.h>
+
+namespace
+{
+struct ComputerFolder
+{
+	unique_pidl_absolute pidl;
+	std::wstring path;
+	wil::unique_cotaskmem_string windowsPath;
+	wil::unique_cotaskmem_string defaultPath;
+	bool shown = false;
+};
+
+std::filesystem::path GetOneDriveRoot()
+{
+	for (const auto *name : { L"OneDriveCommercial", L"OneDrive", L"OneDriveConsumer" })
+	{
+		auto value = GetExpandedEnvironmentVariable(name);
+		if (!value)
+		{
+			continue;
+		}
+
+		std::filesystem::path path(*value);
+		std::error_code error;
+		if (path.is_absolute() && std::filesystem::is_directory(path, error))
+		{
+			return path;
+		}
+	}
+
+	return {};
+}
+
+bool FolderPathsEqual(const wchar_t *first, const wchar_t *second)
+{
+	return first && second && CompareStringOrdinal(first, -1, second, -1, TRUE) == CSTR_EQUAL;
+}
+
+std::vector<ComputerFolder> GetComputerFolders()
+{
+	const struct
+	{
+		const KNOWNFOLDERID &id;
+		const wchar_t *name;
+	} locations[] = { { FOLDERID_Desktop, L"Desktop" }, { FOLDERID_Documents, L"Documents" },
+		{ FOLDERID_Downloads, L"Downloads" } };
+
+	auto oneDriveRoot = GetOneDriveRoot();
+	std::vector<ComputerFolder> folders;
+
+	for (const auto &location : locations)
+	{
+		ComputerFolder folder;
+		SHGetKnownFolderPath(location.id, KF_FLAG_DONT_VERIFY, nullptr, &folder.windowsPath);
+
+		if (!oneDriveRoot.empty())
+		{
+			auto path = oneDriveRoot / location.name;
+			std::error_code error;
+
+			if (std::filesystem::is_directory(path, error)
+				&& SUCCEEDED(SHParseDisplayName(path.c_str(), nullptr,
+					wil::out_param(folder.pidl), 0, nullptr)))
+			{
+				folder.path = path.native();
+			}
+		}
+
+		if (!folder.pidl && folder.windowsPath
+			&& SUCCEEDED(SHParseDisplayName(folder.windowsPath.get(), nullptr,
+				wil::out_param(folder.pidl), 0, nullptr)))
+		{
+			folder.path = folder.windowsPath.get();
+		}
+
+		if (folder.pidl)
+		{
+			SHGetKnownFolderPath(location.id, KF_FLAG_DEFAULT_PATH | KF_FLAG_DONT_VERIFY, nullptr,
+				&folder.defaultPath);
+			folders.push_back(std::move(folder));
+		}
+	}
+
+	return folders;
+}
+
+int GetFavoritesIconIndex(const IconFetcher *iconFetcher, int folderIcon)
+{
+	unique_pidl_absolute pidl;
+	if (SUCCEEDED(SHGetKnownFolderIDList(FOLDERID_Favorites, KF_FLAG_DONT_VERIFY, nullptr,
+			wil::out_param(pidl))))
+	{
+		if (auto icon = iconFetcher->GetIconIndex(pidl.get()); icon && icon->iconIndex != folderIcon)
+		{
+			return icon->iconIndex;
+		}
+	}
+
+	if (SUCCEEDED(SHParseDisplayName(QUICK_ACCESS_PATH, nullptr, wil::out_param(pidl), 0, nullptr)))
+	{
+		if (auto icon = iconFetcher->GetIconIndex(pidl.get()); icon && icon->iconIndex != folderIcon)
+		{
+			return icon->iconIndex;
+		}
+	}
+
+	return folderIcon;
+}
+}
 
 ShellTreeView *ShellTreeView::Create(HWND parent, BrowserWindow *browser, AppServices *appServices)
 {
@@ -89,6 +199,7 @@ ShellTreeView::ShellTreeView(HWND parent, BrowserWindow *browser, AppServices *a
 		std::bind_front(&ShellTreeView::ParentWndProc, this)));
 
 	FAIL_FAST_IF_FAILED(GetDefaultFolderIconIndex(m_iFolderIcon));
+	m_favoritesIcon = GetFavoritesIconIndex(m_appServices->GetIconFetcher(), m_iFolderIcon);
 
 	m_bShowHidden = TRUE;
 
@@ -337,8 +448,8 @@ void ShellTreeView::RebuildBookmarks()
 		insert.hInsertAfter = m_quickAccessRootItem ? m_quickAccessRootItem : TVI_FIRST;
 		insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
 		insert.item.pszText = title.data();
-		insert.item.iImage = m_iFolderIcon;
-		insert.item.iSelectedImage = m_iFolderIcon;
+		insert.item.iImage = m_favoritesIcon;
+		insert.item.iSelectedImage = m_favoritesIcon;
 		insert.item.cChildren = !bookmarksMenu->GetChildren().empty();
 		m_bookmarksRootItem = TreeView_InsertItem(m_hTreeView, &insert);
 		m_bookmarkItems.emplace(m_bookmarksRootItem, bookmarksMenu);
@@ -950,7 +1061,8 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 	wil::com_ptr_nothrow<IEnumIDList> pEnumIDList;
 	hr = shellFolder2->EnumObjects(nullptr, enumFlags, &pEnumIDList);
 
-	if (FAILED(hr) || !pEnumIDList)
+	const bool isComputerRoot = hParent == m_computerRootItem;
+	if (FAILED(hr) || (!pEnumIDList && !isComputerRoot))
 	{
 		return hr;
 	}
@@ -962,7 +1074,8 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 	unique_pidl_child pidlItem;
 	ULONG uFetched = 1;
 
-	while (pEnumIDList->Next(1, wil::out_param(pidlItem), &uFetched) == S_OK && (uFetched == 1))
+	while (pEnumIDList && pEnumIDList->Next(1, wil::out_param(pidlItem), &uFetched) == S_OK
+		&& uFetched == 1)
 	{
 		if (m_config->checkPinnedToNamespaceTreeProperty)
 		{
@@ -990,9 +1103,49 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 		items.emplace_back(ILCombine(pidlDirectory.get(), pidlItem.get()));
 	}
 
+	auto folders = isComputerRoot ? GetComputerFolders() : std::vector<ComputerFolder>{};
+
 	for (const auto &item : items)
 	{
-		AddItem(hParent, item.get());
+		if (folders.empty())
+		{
+			AddItem(hParent, item.get());
+			continue;
+		}
+
+		wil::unique_cotaskmem_string path;
+		SHGetNameFromIDList(item.get(), SIGDN_FILESYSPATH, &path);
+		auto preferred = std::ranges::find_if(folders,
+			[&](const auto &folder)
+			{
+				return path ? FolderPathsEqual(path.get(), folder.path.c_str())
+							: !!ArePidlsEquivalent(item.get(), folder.pidl.get());
+			});
+
+		if (preferred != folders.end())
+		{
+			if (!preferred->shown)
+			{
+				preferred->shown = AddItem(hParent, item.get()) != nullptr;
+			}
+		}
+		else if (std::ranges::none_of(folders,
+			[&](const auto &folder)
+			{
+				return FolderPathsEqual(path.get(), folder.windowsPath.get())
+					|| FolderPathsEqual(path.get(), folder.defaultPath.get());
+			}))
+		{
+			AddItem(hParent, item.get());
+		}
+	}
+
+	for (const auto &folder : folders)
+	{
+		if (!folder.shown)
+		{
+			AddItem(hParent, folder.pidl.get(), TVI_LAST, true);
+		}
 	}
 
 	SortChildren(hParent);
@@ -1003,7 +1156,8 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 	return hr;
 }
 
-HTREEITEM ShellTreeView::AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter)
+HTREEITEM ShellTreeView::AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter,
+	bool absoluteChild)
 {
 	wil::com_ptr_nothrow<IShellItem2> shellItem;
 	HRESULT hr = SHCreateItemFromIDList(pidl, IID_PPV_ARGS(&shellItem));
@@ -1031,6 +1185,10 @@ HTREEITEM ShellTreeView::AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREE
 	}
 
 	ShellTreeNodeType nodeType = parent ? ShellTreeNodeType::Child : ShellTreeNodeType::Root;
+	if (absoluteChild)
+	{
+		nodeType = ShellTreeNodeType::AbsoluteChild;
+	}
 	auto node = std::make_unique<ShellTreeNode>(nodeType, pidl, shellItem.get());
 
 	wil::unique_cotaskmem_string displayName;
@@ -1042,7 +1200,7 @@ HTREEITEM ShellTreeView::AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREE
 		return nullptr;
 	}
 
-	if (parent == m_computerRootItem)
+	if (parent == m_computerRootItem && !absoluteChild)
 	{
 		for (const wchar_t *hiddenName : { L"3D Objects", L"Music", L"Pictures", L"Videos" })
 		{
@@ -1173,74 +1331,45 @@ HTREEITEM ShellTreeView::LocateExistingItem(PCIDLIST_ABSOLUTE pidlDirectory)
 HTREEITEM ShellTreeView::LocateItemInternal(PCIDLIST_ABSOLUTE pidlDirectory,
 	BOOL bOnlyLocateExistingItem)
 {
-	HTREEITEM hRoot;
-	HTREEITEM hItem;
-	TVITEMEX item;
-	BOOL bFound = FALSE;
-
-	/* Get the root of the tree (root of namespace). */
-	hRoot = TreeView_GetRoot(m_hTreeView);
-	hItem = hRoot;
-
-	item.mask = TVIF_PARAM | TVIF_HANDLE;
-	item.hItem = hItem;
-	TreeView_GetItem(m_hTreeView, &item);
-
-	/* Keep searching until the specified item
-	is found or it is found the item does not
-	exist in the treeview.
-	Look through each item, once an ancestor is
-	found, look through it's children, expanding
-	the parent node if necessary. */
-	while (!bFound && hItem != nullptr)
+	auto findItem = [&](auto &&findSibling, HTREEITEM item) -> HTREEITEM
 	{
-		if (IsBookmarkItem(hItem))
+		for (; item; item = TreeView_GetNextSibling(m_hTreeView, item))
 		{
-			hItem = TreeView_GetNextSibling(m_hTreeView, hItem);
-			item.hItem = hItem;
-			if (hItem)
+			if (IsBookmarkItem(item))
 			{
-				TreeView_GetItem(m_hTreeView, &item);
-			}
-			continue;
-		}
-		auto *node = reinterpret_cast<ShellTreeNode *>(item.lParam);
-		auto currentPidl = node->GetFullPidl();
-
-		if (ArePidlsEquivalent(currentPidl.get(), pidlDirectory))
-		{
-			bFound = TRUE;
-
-			break;
-		}
-
-		if (ILIsParent(currentPidl.get(), pidlDirectory, FALSE))
-		{
-			if ((TreeView_GetChild(m_hTreeView, hItem)) == nullptr)
-			{
-				if (bOnlyLocateExistingItem)
-				{
-					return nullptr;
-				}
-				else
-				{
-					SendMessage(m_hTreeView, TVM_EXPAND, TVE_EXPAND, (LPARAM) hItem);
-				}
+				continue;
 			}
 
-			hItem = TreeView_GetChild(m_hTreeView, hItem);
-		}
-		else
-		{
-			hItem = TreeView_GetNextSibling(m_hTreeView, hItem);
+			auto currentPidl = GetNodePidl(item);
+			if (ArePidlsEquivalent(currentPidl.get(), pidlDirectory))
+			{
+				return item;
+			}
+
+			// This PC can contain known folders whose actual paths are outside its namespace.
+			if (item != m_computerRootItem
+				&& !ILIsParent(currentPidl.get(), pidlDirectory, FALSE))
+			{
+				continue;
+			}
+
+			auto child = TreeView_GetChild(m_hTreeView, item);
+			if (!child && !bOnlyLocateExistingItem)
+			{
+				TreeView_Expand(m_hTreeView, item, TVE_EXPAND);
+				child = TreeView_GetChild(m_hTreeView, item);
+			}
+
+			if (auto found = findSibling(findSibling, child))
+			{
+				return found;
+			}
 		}
 
-		item.mask = TVIF_PARAM | TVIF_HANDLE;
-		item.hItem = hItem;
-		TreeView_GetItem(m_hTreeView, &item);
-	}
+		return nullptr;
+	};
 
-	return hItem;
+	return findItem(findItem, TreeView_GetRoot(m_hTreeView));
 }
 
 void ShellTreeView::OnMiddleButtonDown(const POINT *pt)

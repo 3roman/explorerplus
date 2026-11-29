@@ -129,6 +129,11 @@ void LoadFromKey(HKEY settingsKey, Config &config)
 	config.theme = theme;
 
 	RegistrySettings::ReadString(settingsKey, L"NewTabDirectory", config.defaultTabDirectory);
+	if (std::wstring patterns;
+		RegistrySettings::ReadString(settingsKey, L"AsyncIconPatterns", patterns) == ERROR_SUCCESS)
+	{
+		config.asyncIconPatterns = patterns;
+	}
 	RegistrySettings::ReadEnumValue(settingsKey, L"IconTheme", config.iconSet);
 
 	DWORD language;
@@ -302,6 +307,7 @@ void SaveToKey(HKEY settingsKey, const Config &config)
 		config.showBookmarksInTreeView.get());
 	RegistrySettings::SaveDword(settingsKey, L"Theme", static_cast<DWORD>(config.theme.get()));
 	RegistrySettings::SaveString(settingsKey, L"NewTabDirectory", config.defaultTabDirectory);
+	RegistrySettings::SaveString(settingsKey, L"AsyncIconPatterns", config.asyncIconPatterns.get());
 	RegistrySettings::SaveDword(settingsKey, L"IconTheme", static_cast<DWORD>(config.iconSet));
 	RegistrySettings::SaveDword(settingsKey, L"Language", config.language);
 	RegistrySettings::SaveDword(settingsKey, L"OpenTabsInForeground", config.openTabsInForeground);

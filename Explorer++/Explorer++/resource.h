@@ -1036,14 +1036,17 @@
 #define IDM_CYCLE_VIEW                  40563
 #define IDS_ADVANCED_OPTION_SHOW_BOOKMARKS_IN_TREEVIEW_NAME 665
 #define IDS_FOLDERS_FAVORITES_ROOT      666
+#define IDD_OPTIONS_ASYNC_ICONS         667
+#define IDS_OPTIONS_ASYNC_ICONS_TITLE   668
+#define IDC_ASYNC_ICON_PATTERNS         1376
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        667
+#define _APS_NEXT_RESOURCE_VALUE        669
 #define _APS_NEXT_COMMAND_VALUE         40564
-#define _APS_NEXT_CONTROL_VALUE         1376
+#define _APS_NEXT_CONTROL_VALUE         1377
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

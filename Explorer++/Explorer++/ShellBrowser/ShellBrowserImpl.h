@@ -573,6 +573,8 @@ private:
 	std::optional<int> GetItemGroupId(int index);
 
 	/* Listview icons. */
+	void OnAsyncIconPatternsChanged(const std::wstring &patterns);
+	bool ShouldLoadIconAsync(const ItemInfo_t &item) const;
 	concurrencpp::null_result RetrieveIcon(WeakPtr<ShellBrowserImpl> weakSelf, PidlAbsolute pidl,
 		int internalIndex, std::optional<std::wstring> detailsFilePath);
 	void RestoreDeferredDetailsIcons();
@@ -682,6 +684,7 @@ private:
 	ClipboardStore *const m_clipboardStore;
 	const ResourceLoader *const m_resourceLoader;
 	FolderSettings m_folderSettings;
+	std::wstring m_asyncIconPatterns;
 
 	int m_middleButtonItem;
 

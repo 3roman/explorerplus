@@ -123,7 +123,8 @@ private:
 	void OnShowQuickAccessUpdated(bool newValue);
 	int CALLBACK CompareItems(LPARAM lParam1, LPARAM lParam2);
 	HRESULT ExpandDirectory(HTREEITEM hParent);
-	HTREEITEM AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter = TVI_LAST);
+	HTREEITEM AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter = TVI_LAST,
+		bool absoluteChild = false);
 	void SortChildren(HTREEITEM parent);
 	void OnGetDisplayInfo(NMTVDISPINFO *pnmtvdi);
 	void OnSelectionChanged(const NMTREEVIEW *eventInfo);
@@ -253,6 +254,7 @@ private:
 	CachedIcons *m_cachedIcons;
 
 	int m_iFolderIcon;
+	int m_favoritesIcon;
 
 	HTREEITEM m_middleButtonItem;
 

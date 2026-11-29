@@ -1330,6 +1330,7 @@
     <ClCompile Include="DriveModel.cpp" />
     <ClCompile Include="DrivesToolbarView.cpp" />
     <ClCompile Include="FilesFoldersOptionsPage.cpp" />
+    <ClCompile Include="AsyncIconsOptionsPage.cpp" />
     <ClCompile Include="GeneralOptionsPage.cpp" />
     <ClCompile Include="OptionsPage.cpp" />
     <ClCompile Include="SearchTabsDialog.cpp" />
@@ -1723,6 +1724,7 @@
     <ClInclude Include="DrivesToolbarView.h" />
     <ClInclude Include="DriveWatcher.h" />
     <ClInclude Include="FilesFoldersOptionsPage.h" />
+    <ClInclude Include="AsyncIconsOptionsPage.h" />
     <ClInclude Include="GeneralOptionsPage.h" />
     <ClInclude Include="OptionsPage.h" />
     <ClInclude Include="SearchTabsDialog.h" />

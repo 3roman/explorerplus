@@ -10,7 +10,7 @@
 ShellTreeNode::ShellTreeNode(ShellTreeNodeType type, PCIDLIST_ABSOLUTE pidl,
 	IShellItem2 *shellItem) :
 	m_type(type),
-	m_rootPidl(type == ShellTreeNodeType::Root ? ILCloneFull(pidl) : nullptr),
+	m_absolutePidl(type != ShellTreeNodeType::Child ? ILCloneFull(pidl) : nullptr),
 	m_childPidl(type == ShellTreeNodeType::Child ? ILCloneChild(ILFindLastID(pidl)) : nullptr),
 	m_shellItem(shellItem)
 {
@@ -38,15 +38,15 @@ unique_pidl_absolute ShellTreeNode::GetFullPidl() const
 	std::vector<PCITEMID_CHILD> childPidls;
 	const ShellTreeNode *currentItem = this;
 
-	while (currentItem->m_parent != nullptr)
+	while (currentItem->m_type == ShellTreeNodeType::Child)
 	{
 		childPidls.push_back(currentItem->m_childPidl.get());
 
 		currentItem = currentItem->m_parent;
 	}
 
-	assert(currentItem->m_rootPidl);
-	unique_pidl_absolute fullPidl(ILCloneFull(currentItem->m_rootPidl.get()));
+	assert(currentItem->m_absolutePidl);
+	unique_pidl_absolute fullPidl(ILCloneFull(currentItem->m_absolutePidl.get()));
 
 	for (PCITEMID_CHILD childPidl : childPidls | std::views::reverse)
 	{
@@ -78,9 +78,9 @@ void ShellTreeNode::UpdateItemDetails(PCIDLIST_ABSOLUTE simpleUpdatedPidl)
 		finalPidl = simpleUpdatedPidl;
 	}
 
-	if (m_type == ShellTreeNodeType::Root)
+	if (m_type != ShellTreeNodeType::Child)
 	{
-		m_rootPidl.reset(ILCloneFull(finalPidl));
+		m_absolutePidl.reset(ILCloneFull(finalPidl));
 	}
 	else
 	{

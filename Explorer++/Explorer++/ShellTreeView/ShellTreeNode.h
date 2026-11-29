@@ -21,7 +21,10 @@ enum class ShellTreeNodeType
 	Root,
 
 	// Any node under a root node is classed as a child node.
-	Child
+	Child,
+
+	// A child displayed below a node outside its actual shell namespace.
+	AbsoluteChild
 };
 
 class ShellTreeNode
@@ -58,10 +61,10 @@ private:
 
 	ShellTreeNodeType m_type;
 
-	// This is only used if this item is a root item.
-	unique_pidl_absolute m_rootPidl;
+	// Root items and children placed outside their actual namespace keep their full PIDL.
+	unique_pidl_absolute m_absolutePidl;
 
-	// This is only used if this item is a child item.
+	// Other children keep a PIDL relative to their parent.
 	unique_pidl_child m_childPidl;
 
 	// The shell item corresponding to this node. Note that the pidl of the shell item may become

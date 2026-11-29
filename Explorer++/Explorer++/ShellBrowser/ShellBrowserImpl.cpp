@@ -117,6 +117,10 @@ ShellBrowserImpl::ShellBrowserImpl(const FolderSettings &folderSettings,
 {
 	InitializeListView();
 
+	OnAsyncIconPatternsChanged(m_config->asyncIconPatterns.get());
+	m_connections.push_back(m_config->asyncIconPatterns.addObserver(
+		std::bind_front(&ShellBrowserImpl::OnAsyncIconPatternsChanged, this)));
+
 	m_connections.push_back(m_appServices->GetNavigationEvents()->AddStartedObserver(
 		std::bind_front(&ShellBrowserImpl::OnNavigationStarted, this),
 		NavigationEventScope::ForShellBrowser(*this)));

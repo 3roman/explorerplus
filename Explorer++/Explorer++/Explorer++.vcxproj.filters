@@ -304,6 +304,9 @@
     <ClCompile Include="FilesFoldersOptionsPage.cpp">
       <Filter>Dialogs\Options</Filter>
     </ClCompile>
+    <ClCompile Include="AsyncIconsOptionsPage.cpp">
+      <Filter>Dialogs\Options</Filter>
+    </ClCompile>
     <ClCompile Include="TabsOptionsPage.cpp">
       <Filter>Dialogs\Options</Filter>
     </ClCompile>
@@ -1228,6 +1231,9 @@
       <Filter>Dialogs\Options</Filter>
     </ClInclude>
     <ClInclude Include="FilesFoldersOptionsPage.h">
+      <Filter>Dialogs\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="AsyncIconsOptionsPage.h">
       <Filter>Dialogs\Options</Filter>
     </ClInclude>
     <ClInclude Include="TabsOptionsPage.h">

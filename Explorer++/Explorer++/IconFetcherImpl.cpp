@@ -17,6 +17,26 @@ IconFetcherImpl::IconFetcherImpl(const Runtime *runtime, CachedIcons *cachedIcon
 	FAIL_FAST_IF_FAILED(GetDefaultFolderIconIndex(m_defaultFolderIconIndex));
 }
 
+std::optional<ShellIconInfo> IconFetcherImpl::GetIconIndex(PCIDLIST_ABSOLUTE pidl) const
+{
+	return ExtractIcon(pidl);
+}
+
+std::optional<ShellIconInfo> IconFetcherImpl::ExtractIcon(PCIDLIST_ABSOLUTE pidl)
+{
+	SHFILEINFO info = {};
+	auto result = SHGetFileInfo(reinterpret_cast<LPCTSTR>(pidl), 0, &info, sizeof(info),
+		SHGFI_PIDL | SHGFI_ICON | SHGFI_OVERLAYINDEX);
+	wil::unique_hicon icon(info.hIcon);
+
+	if (!result)
+	{
+		return std::nullopt;
+	}
+
+	return ExtractShellIconParts(info.iIcon);
+}
+
 concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIconIndexAsync(
 	PCIDLIST_ABSOLUTE pidl, std::stop_token stopToken, std::optional<std::wstring> knownParsingName)
 {
@@ -64,16 +84,11 @@ concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIcon
 		finalPidl = pidl.Raw();
 	}
 
-	SHFILEINFO shfi;
-	DWORD_PTR res = SHGetFileInfo(reinterpret_cast<LPCTSTR>(finalPidl), 0, &shfi, sizeof(shfi),
-		SHGFI_PIDL | SHGFI_ICON | SHGFI_OVERLAYINDEX);
-
-	if (res == 0)
+	auto iconInfo = ExtractIcon(finalPidl);
+	if (!iconInfo)
 	{
 		co_return std::nullopt;
 	}
-
-	DestroyIcon(shfi.hIcon);
 
 	co_await ResumeOnUiThread(runtime);
 
@@ -82,13 +97,11 @@ concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIcon
 		co_return std::nullopt;
 	}
 
-	auto iconInfo = ExtractShellIconParts(shfi.iIcon);
-
 	if (knownParsingName)
 	{
 		if (!knownParsingName->empty())
 		{
-			weakSelf->m_cachedIcons->AddOrUpdateIcon(*knownParsingName, iconInfo.iconIndex);
+			weakSelf->m_cachedIcons->AddOrUpdateIcon(*knownParsingName, iconInfo->iconIndex);
 		}
 	}
 	else
@@ -96,7 +109,7 @@ concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIcon
 		std::wstring itemPath;
 		if (SUCCEEDED(GetDisplayName(finalPidl, SHGDN_FORPARSING, itemPath)))
 		{
-			weakSelf->m_cachedIcons->AddOrUpdateIcon(itemPath, iconInfo.iconIndex);
+			weakSelf->m_cachedIcons->AddOrUpdateIcon(itemPath, iconInfo->iconIndex);
 		}
 	}
 
