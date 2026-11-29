@@ -17,7 +17,8 @@ public:
 	virtual ~IconFetcher() = default;
 
 	[[nodiscard]] virtual concurrencpp::lazy_result<std::optional<ShellIconInfo>> GetIconIndexAsync(
-		PCIDLIST_ABSOLUTE pidl, std::stop_token stopToken) = 0;
+		PCIDLIST_ABSOLUTE pidl, std::stop_token stopToken,
+		std::optional<std::wstring> knownParsingName = std::nullopt) = 0;
 	[[nodiscard]] virtual concurrencpp::lazy_result<std::optional<ShellIconInfo>> GetIconIndexAsync(
 		const std::wstring &path, std::stop_token stopToken) = 0;
 

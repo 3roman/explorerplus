@@ -330,7 +330,8 @@ void ShellTreeView::RebuildBookmarks()
 	if (m_config->showBookmarksInTreeView.get())
 	{
 		auto *bookmarksMenu = m_appServices->GetBookmarkTree()->GetBookmarksMenuFolder();
-		std::wstring title = m_appServices->GetResourceLoader()->LoadString(IDS_BOOKMARKS_BOOKMARKSMENU);
+		std::wstring title =
+			m_appServices->GetResourceLoader()->LoadString(IDS_FOLDERS_FAVORITES_ROOT);
 		TVINSERTSTRUCT insert = {};
 		insert.hParent = TVI_ROOT;
 		insert.hInsertAfter = m_quickAccessRootItem ? m_quickAccessRootItem : TVI_FIRST;

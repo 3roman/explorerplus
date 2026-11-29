@@ -643,27 +643,36 @@ void ShellBrowserImpl::OnListViewGetDisplayInfo(LPARAM lParam)
 	if ((plvItem->mask & LVIF_IMAGE) == LVIF_IMAGE)
 	{
 		const ItemInfo_t &itemInfo = m_itemInfoMap.at(internalIndex);
+		std::optional<std::wstring> detailsFilePath;
 
-		auto *iconFetcher = m_appServices->GetIconFetcher();
+		if (m_folderSettings.viewMode == ViewMode::Details
+			&& WI_IsFlagClear(itemInfo.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY))
+		{
+			plvItem->iImage = I_IMAGENONE;
+			detailsFilePath = itemInfo.parsingName;
+			m_directoryState.deferredDetailsIcons.insert(internalIndex);
+		}
+		else
+		{
+			auto *iconFetcher = m_appServices->GetIconFetcher();
+			plvItem->iImage = iconFetcher->GetCachedIconIndexOrDefault(itemInfo.pidlComplete.Raw());
+		}
 
-		// Note that only the icon is set here. Any overlay will be added by the icon retrieval task
-		// (scheduled below).
-		plvItem->iImage = iconFetcher->GetCachedIconIndexOrDefault(itemInfo.pidlComplete.Raw());
-
-		RetrieveIcon(m_weakPtrFactory.GetWeakPtr(), itemInfo.pidlComplete, internalIndex);
+		RetrieveIcon(m_weakPtrFactory.GetWeakPtr(), itemInfo.pidlComplete, internalIndex,
+			std::move(detailsFilePath));
 	}
 
 	plvItem->mask |= LVIF_DI_SETITEM;
 }
 
 concurrencpp::null_result ShellBrowserImpl::RetrieveIcon(WeakPtr<ShellBrowserImpl> weakSelf,
-	PidlAbsolute pidl, int internalIndex)
+	PidlAbsolute pidl, int internalIndex, std::optional<std::wstring> detailsFilePath)
 {
 	auto *runtime = weakSelf->m_appServices->GetRuntime();
 	auto iconFetcher = weakSelf->m_appServices->GetIconFetcher();
 	auto stopToken = weakSelf->m_directoryState.m_iconStopSource->GetToken();
 
-	auto iconInfo = co_await iconFetcher->GetIconIndexAsync(pidl.Raw(), stopToken);
+	auto iconInfo = co_await iconFetcher->GetIconIndexAsync(pidl.Raw(), stopToken, detailsFilePath);
 
 	if (!iconInfo)
 	{
@@ -677,7 +686,43 @@ concurrencpp::null_result ShellBrowserImpl::RetrieveIcon(WeakPtr<ShellBrowserImp
 		co_return;
 	}
 
+	if (detailsFilePath)
+	{
+		auto item = weakSelf->m_itemInfoMap.find(internalIndex);
+
+		if (weakSelf->m_folderSettings.viewMode != ViewMode::Details
+			|| item == weakSelf->m_itemInfoMap.end() || item->second.parsingName != *detailsFilePath
+			|| !weakSelf->m_directoryState.deferredDetailsIcons.erase(internalIndex))
+		{
+			co_return;
+		}
+	}
+
 	weakSelf->ProcessIconResult(internalIndex, iconInfo->iconIndex, iconInfo->overlayIndex);
+}
+
+void ShellBrowserImpl::RestoreDeferredDetailsIcons()
+{
+	auto &deferredIcons = m_directoryState.deferredDetailsIcons;
+
+	if (!deferredIcons.empty() && !IsThumbnailsViewMode(m_folderSettings.viewMode))
+	{
+		int numItems = ListView_GetItemCount(m_listView);
+
+		for (int i = 0; i < numItems; i++)
+		{
+			if (deferredIcons.contains(GetItemInternalIndex(i)))
+			{
+				LVITEM item = {};
+				item.mask = LVIF_IMAGE;
+				item.iItem = i;
+				item.iImage = I_IMAGECALLBACK;
+				ListView_SetItem(m_listView, &item);
+			}
+		}
+	}
+
+	deferredIcons.clear();
 }
 
 void ShellBrowserImpl::ProcessIconResult(int internalIndex, int iconIndex, int overlayIndex)

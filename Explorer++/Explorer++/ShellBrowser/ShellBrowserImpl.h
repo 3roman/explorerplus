@@ -305,6 +305,7 @@ private:
 		std::vector<AwaitingAdd_t> awaitingAddList;
 
 		std::unique_ptr<ScopedStopSource> m_iconStopSource = std::make_unique<ScopedStopSource>();
+		std::unordered_set<int> deferredDetailsIcons;
 
 		// Directory monitoring
 		std::unique_ptr<DirectoryWatcher> directoryWatcher;
@@ -573,7 +574,8 @@ private:
 
 	/* Listview icons. */
 	concurrencpp::null_result RetrieveIcon(WeakPtr<ShellBrowserImpl> weakSelf, PidlAbsolute pidl,
-		int internalIndex);
+		int internalIndex, std::optional<std::wstring> detailsFilePath);
+	void RestoreDeferredDetailsIcons();
 	void ProcessIconResult(int internalIndex, int iconIndex, int overlayIndex);
 
 	/* Thumbnails view. */

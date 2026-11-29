@@ -280,6 +280,8 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 		return;
 	}
 
+	const bool wasDetails = m_folderSettings.viewMode == ViewMode::Details;
+
 	// The view mode is being changed from thumbnails view to either another thumbnails view, or a
 	// non-thumbnails view. In both cases, the existing thumbnails view needs to be removed.
 	if (IsThumbnailsViewMode(m_folderSettings.viewMode))
@@ -288,6 +290,11 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 	}
 
 	SetViewModeInternal(viewMode);
+
+	if (wasDetails)
+	{
+		RestoreDeferredDetailsIcons();
+	}
 
 	switch (viewMode)
 	{

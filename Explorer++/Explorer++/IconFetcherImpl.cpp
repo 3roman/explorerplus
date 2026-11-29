@@ -18,9 +18,10 @@ IconFetcherImpl::IconFetcherImpl(const Runtime *runtime, CachedIcons *cachedIcon
 }
 
 concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIconIndexAsync(
-	PCIDLIST_ABSOLUTE pidl, std::stop_token stopToken)
+	PCIDLIST_ABSOLUTE pidl, std::stop_token stopToken, std::optional<std::wstring> knownParsingName)
 {
-	return GetIconIndexAsyncImpl(m_weakPtrFactory.GetWeakPtr(), pidl, stopToken);
+	return GetIconIndexAsyncImpl(m_weakPtrFactory.GetWeakPtr(), pidl, stopToken,
+		std::move(knownParsingName));
 }
 
 concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIconIndexAsync(
@@ -30,7 +31,8 @@ concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIcon
 }
 
 concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIconIndexAsyncImpl(
-	WeakPtr<IconFetcherImpl> weakSelf, IconTarget target, std::stop_token stopToken)
+	WeakPtr<IconFetcherImpl> weakSelf, IconTarget target, std::stop_token stopToken,
+	std::optional<std::wstring> knownParsingName)
 {
 	auto *runtime = weakSelf->m_runtime;
 
@@ -80,14 +82,22 @@ concurrencpp::lazy_result<std::optional<ShellIconInfo>> IconFetcherImpl::GetIcon
 		co_return std::nullopt;
 	}
 
-	std::wstring itemPath;
-	hr = GetDisplayName(finalPidl, SHGDN_FORPARSING, itemPath);
-
 	auto iconInfo = ExtractShellIconParts(shfi.iIcon);
 
-	if (SUCCEEDED(hr))
+	if (knownParsingName)
 	{
-		weakSelf->m_cachedIcons->AddOrUpdateIcon(itemPath, iconInfo.iconIndex);
+		if (!knownParsingName->empty())
+		{
+			weakSelf->m_cachedIcons->AddOrUpdateIcon(*knownParsingName, iconInfo.iconIndex);
+		}
+	}
+	else
+	{
+		std::wstring itemPath;
+		if (SUCCEEDED(GetDisplayName(finalPidl, SHGDN_FORPARSING, itemPath)))
+		{
+			weakSelf->m_cachedIcons->AddOrUpdateIcon(itemPath, iconInfo.iconIndex);
+		}
 	}
 
 	co_return iconInfo;

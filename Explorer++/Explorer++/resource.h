@@ -1035,12 +1035,13 @@
 #define IDM_VIEW_TILES                  40562
 #define IDM_CYCLE_VIEW                  40563
 #define IDS_ADVANCED_OPTION_SHOW_BOOKMARKS_IN_TREEVIEW_NAME 665
+#define IDS_FOLDERS_FAVORITES_ROOT      666
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        666
+#define _APS_NEXT_RESOURCE_VALUE        667
 #define _APS_NEXT_COMMAND_VALUE         40564
 #define _APS_NEXT_CONTROL_VALUE         1376
 #define _APS_NEXT_SYMED_VALUE           101

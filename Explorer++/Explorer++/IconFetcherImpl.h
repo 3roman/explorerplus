@@ -20,7 +20,8 @@ public:
 
 	// IconFetcher
 	concurrencpp::lazy_result<std::optional<ShellIconInfo>> GetIconIndexAsync(
-		PCIDLIST_ABSOLUTE pidl, std::stop_token stopToken) override;
+		PCIDLIST_ABSOLUTE pidl, std::stop_token stopToken,
+		std::optional<std::wstring> knownParsingName = std::nullopt) override;
 	concurrencpp::lazy_result<std::optional<ShellIconInfo>> GetIconIndexAsync(
 		const std::wstring &path, std::stop_token stopToken) override;
 	int GetCachedIconIndexOrDefault(PCIDLIST_ABSOLUTE pidl) const override;
@@ -33,7 +34,8 @@ private:
 	using IconTarget = std::variant<PidlAbsolute, std::wstring>;
 
 	static concurrencpp::lazy_result<std::optional<ShellIconInfo>> GetIconIndexAsyncImpl(
-		WeakPtr<IconFetcherImpl> weakSelf, IconTarget target, std::stop_token stopToken);
+		WeakPtr<IconFetcherImpl> weakSelf, IconTarget target, std::stop_token stopToken,
+		std::optional<std::wstring> knownParsingName = std::nullopt);
 	static PidlAbsolute MaybeResolveTargetToPidl(const IconTarget &target);
 
 	const Runtime *const m_runtime;
