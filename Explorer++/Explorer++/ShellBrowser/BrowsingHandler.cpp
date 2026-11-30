@@ -476,6 +476,7 @@ void ShellBrowserImpl::AddNavigationItems(const NavigationRequest *request,
 	ScopedRedrawDisabler redrawDisabler(m_listView);
 
 	InsertAwaitingItems();
+	SizeInitialNameColumn();
 	SortFolder();
 
 	ListView_EnsureVisible(m_listView, 0, FALSE);

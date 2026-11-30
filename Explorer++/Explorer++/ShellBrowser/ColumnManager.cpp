@@ -13,10 +13,12 @@
 #include "ResourceHelper.h"
 #include "SortModes.h"
 #include "ViewModes.h"
+#include "../Helper/DpiCompatibility.h"
 #include "../Helper/EnumHelper.h"
 #include <magic_enum/magic_enum.hpp>
 #include <cassert>
 #include <list>
+#include <string_view>
 
 void ShellBrowserImpl::QueueColumnTask(int itemInternalIndex, ColumnType columnType)
 {
@@ -184,6 +186,89 @@ void ShellBrowserImpl::SetUpListViewColumns()
 	}
 
 	m_nCurrentColumns = m_nActiveColumns;
+}
+
+void ShellBrowserImpl::SizeInitialNameColumn()
+{
+	if (m_folderSettings.viewMode != ViewMode::Details || m_directoryState.numItems == 0)
+	{
+		return;
+	}
+
+	auto nameColumn = GetColumnIndexByType(ColumnType::Name);
+	if (!nameColumn)
+	{
+		return;
+	}
+
+	auto dc = wil::GetDC(m_listView);
+	if (!dc)
+	{
+		return;
+	}
+
+	auto font = reinterpret_cast<HFONT>(SendMessage(m_listView, WM_GETFONT, 0, 0));
+	wil::unique_select_object selectedFont;
+	if (font)
+	{
+		selectedFont = wil::SelectObject(dc.get(), font);
+	}
+
+	TEXTMETRIC metrics = {};
+	if (!GetTextMetrics(dc.get(), &metrics))
+	{
+		return;
+	}
+
+	int widestName = 0;
+	auto measure = [&](std::wstring_view name)
+	{
+		SIZE size = {};
+		if (GetTextExtentPoint32(dc.get(), name.data(), static_cast<int>(name.size()), &size))
+		{
+			widestName = std::max<int>(widestName, size.cx);
+		}
+	};
+
+	for (const auto &[id, item] : m_itemInfoMap)
+	{
+		if (m_directoryState.filteredItemsList.contains(id))
+		{
+			continue;
+		}
+
+		measure(item.displayName);
+		// Filesystem names keep the suffix even when it is hidden by the display settings.
+		if (!m_directoryState.virtualFolder && item.isFindDataValid && item.wfd.cFileName[0]
+			&& !(item.wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+			&& item.displayName != item.wfd.cFileName)
+		{
+			measure(item.wfd.cFileName);
+		}
+	}
+
+	int width = widestName + 5 * metrics.tmAveCharWidth
+		+ DpiCompatibility::GetInstance().ScaleValue(m_listView, 12);
+	if (*nameColumn == 0)
+	{
+		for (int imageType : { LVSIL_SMALL, LVSIL_STATE })
+		{
+			int imageWidth = 0;
+			int imageHeight = 0;
+			auto images = ListView_GetImageList(m_listView, imageType);
+			if (images && ImageList_GetIconSize(images, &imageWidth, &imageHeight))
+			{
+				width += imageWidth;
+			}
+		}
+	}
+
+	if (width > ListView_GetColumnWidth(m_listView, *nameColumn))
+	{
+		m_sizingInitialNameColumn = true;
+		auto reset = wil::scope_exit([this] { m_sizingInitialNameColumn = false; });
+		ListView_SetColumnWidth(m_listView, *nameColumn, width);
+	}
 }
 
 void ShellBrowserImpl::InsertColumn(ColumnType columnType, int columnIndex, int width)

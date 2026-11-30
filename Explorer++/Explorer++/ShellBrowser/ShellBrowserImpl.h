@@ -487,6 +487,7 @@ private:
 	/* Listview column support. */
 	void AddFirstColumn();
 	void SetUpListViewColumns();
+	void SizeInitialNameColumn();
 	void DeleteAllColumns();
 	void QueueColumnTask(int itemInternalIndex, ColumnType columnType);
 	static ColumnResult_t GetColumnTextAsync(HWND listView, int columnResultId,
@@ -702,6 +703,7 @@ private:
 	FolderColumns m_folderColumns;
 	int m_nCurrentColumns;
 	int m_nActiveColumns;
+	bool m_sizingInitialNameColumn = false;
 	bool m_PreviousSortColumnExists;
 	ColumnType m_previousSortColumn;
 

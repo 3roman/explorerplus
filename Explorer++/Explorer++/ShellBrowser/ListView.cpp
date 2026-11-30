@@ -1261,7 +1261,8 @@ void ShellBrowserImpl::OpenSelectedItems()
 
 void ShellBrowserImpl::OnListViewHeaderItemChanged(const NMHEADER *changeInfo)
 {
-	if (!changeInfo->pitem || WI_IsFlagClear(changeInfo->pitem->mask, HDI_WIDTH))
+	if (m_sizingInitialNameColumn || !changeInfo->pitem
+		|| WI_IsFlagClear(changeInfo->pitem->mask, HDI_WIDTH))
 	{
 		return;
 	}

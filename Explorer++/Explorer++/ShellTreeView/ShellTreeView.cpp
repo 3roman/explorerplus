@@ -26,7 +26,7 @@
 #include "DialogHelper.h"
 #include "DirectoryOperationsHelper.h"
 #include "FileOperations.h"
-#include "IconFetcher.h"
+#include "Icon.h"
 #include "LabelEditHandler.h"
 #include "MainResource.h"
 #include "PlatformContext.h"
@@ -49,6 +49,7 @@
 #include "../Helper/DragDropHelper.h"
 #include "../Helper/FileActionHandler.h"
 #include "../Helper/Helper.h"
+#include "../Helper/ImageHelper.h"
 #include "../Helper/MenuHelper.h"
 #include "../Helper/ScopedRedrawDisabler.h"
 #include "../Helper/ShellHelper.h"
@@ -142,28 +143,6 @@ std::vector<ComputerFolder> GetComputerFolders()
 	return folders;
 }
 
-int GetFavoritesIconIndex(const IconFetcher *iconFetcher, int folderIcon)
-{
-	unique_pidl_absolute pidl;
-	if (SUCCEEDED(SHGetKnownFolderIDList(FOLDERID_Favorites, KF_FLAG_DONT_VERIFY, nullptr,
-			wil::out_param(pidl))))
-	{
-		if (auto icon = iconFetcher->GetIconIndex(pidl.get()); icon && icon->iconIndex != folderIcon)
-		{
-			return icon->iconIndex;
-		}
-	}
-
-	if (SUCCEEDED(SHParseDisplayName(QUICK_ACCESS_PATH, nullptr, wil::out_param(pidl), 0, nullptr)))
-	{
-		if (auto icon = iconFetcher->GetIconIndex(pidl.get()); icon && icon->iconIndex != folderIcon)
-		{
-			return icon->iconIndex;
-		}
-	}
-
-	return folderIcon;
-}
 }
 
 ShellTreeView *ShellTreeView::Create(HWND parent, BrowserWindow *browser, AppServices *appServices)
@@ -198,8 +177,7 @@ ShellTreeView::ShellTreeView(HWND parent, BrowserWindow *browser, AppServices *a
 	m_windowSubclasses.push_back(std::make_unique<WindowSubclass>(parent,
 		std::bind_front(&ShellTreeView::ParentWndProc, this)));
 
-	FAIL_FAST_IF_FAILED(GetDefaultFolderIconIndex(m_iFolderIcon));
-	m_favoritesIcon = GetFavoritesIconIndex(m_appServices->GetIconFetcher(), m_iFolderIcon);
+	InitializeImageList();
 
 	m_bShowHidden = TRUE;
 
@@ -321,8 +299,12 @@ LRESULT ShellTreeView::TreeViewProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 		break;
 
 	case WM_NCDESTROY:
+	{
+		// Keep the image list alive through the native control's destruction.
+		auto treeIcons = std::move(m_treeIcons);
 		delete this;
-		break;
+		return DefSubclassProc(hwnd, msg, wParam, lParam);
+	}
 	}
 
 	return DefSubclassProc(hwnd, msg, wParam, lParam);
@@ -471,8 +453,8 @@ void ShellTreeView::AddBookmarkChildren(HTREEITEM parent, const BookmarkItem *fo
 		insert.hInsertAfter = TVI_LAST;
 		insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
 		insert.item.pszText = const_cast<LPWSTR>(child->GetName().c_str());
-		insert.item.iImage = m_iFolderIcon;
-		insert.item.iSelectedImage = m_iFolderIcon;
+		insert.item.iImage = m_folderIcon;
+		insert.item.iSelectedImage = m_folderIcon;
 		insert.item.cChildren = child->IsFolder() && !child->GetChildren().empty();
 		auto item = TreeView_InsertItem(m_hTreeView, &insert);
 		m_bookmarkItems.emplace(item, child.get());
@@ -571,6 +553,78 @@ void ShellTreeView::OnShowQuickAccessUpdated(bool newValue)
 	}
 }
 
+void ShellTreeView::InitializeImageList()
+{
+	FAIL_FAST_IF_FAILED(SHGetImageList(SHIL_SYSSMALL, IID_PPV_ARGS(&m_systemIcons)));
+	int width = 0;
+	int height = 0;
+	FAIL_FAST_IF_FAILED(m_systemIcons->GetIconSize(&width, &height));
+	m_treeIcons.reset(ImageList_Create(width, height, ILC_COLOR32 | ILC_MASK, 0, 16));
+	CHECK(m_treeIcons);
+
+	auto star = m_appServices->GetResourceLoader()->LoadBitmap(Icon::Bookmarks, width, height);
+	m_favoritesIcon = ImageHelper::AddBitmapToImageList(m_treeIcons.get(), star.get());
+
+	int systemFolderIcon = 0;
+	FAIL_FAST_IF_FAILED(GetDefaultFolderIconIndex(systemFolderIcon));
+	auto folderIcon = GetTreeIconIndex(systemFolderIcon);
+	CHECK(folderIcon);
+	m_folderIcon = *folderIcon;
+
+	TreeView_SetImageList(m_hTreeView, m_treeIcons.get(), TVSIL_NORMAL);
+}
+
+std::optional<int> ShellTreeView::GetTreeIconIndex(int systemIconIndex)
+{
+	if (auto existing = m_treeIconIndices.find(systemIconIndex);
+		existing != m_treeIconIndices.end())
+	{
+		return existing->second;
+	}
+
+	wil::unique_hicon icon;
+	if (FAILED(m_systemIcons->GetIcon(systemIconIndex, ILD_NORMAL, &icon)))
+	{
+		return std::nullopt;
+	}
+
+	int index = ImageList_AddIcon(m_treeIcons.get(), icon.get());
+	if (index < 0)
+	{
+		return std::nullopt;
+	}
+
+	m_treeIconIndices.emplace(systemIconIndex, index);
+	return index;
+}
+
+int ShellTreeView::GetTreeOverlayIndex(int overlayIndex)
+{
+	if (overlayIndex <= 0 || overlayIndex >= static_cast<int>(m_treeOverlays.size()))
+	{
+		return 0;
+	}
+
+	if (!m_treeOverlays.test(overlayIndex))
+	{
+		int systemIconIndex = 0;
+		if (FAILED(m_systemIcons->GetOverlayImage(overlayIndex, &systemIconIndex)))
+		{
+			return 0;
+		}
+
+		auto icon = GetTreeIconIndex(systemIconIndex);
+		if (!icon || !ImageList_SetOverlayImage(m_treeIcons.get(), *icon, overlayIndex))
+		{
+			return 0;
+		}
+
+		m_treeOverlays.set(overlayIndex);
+	}
+
+	return overlayIndex;
+}
+
 void ShellTreeView::OnGetDisplayInfo(NMTVDISPINFO *pnmtvdi)
 {
 	TVITEM *ptvItem = &pnmtvdi->item;
@@ -580,16 +634,9 @@ void ShellTreeView::OnGetDisplayInfo(NMTVDISPINFO *pnmtvdi)
 		const ShellTreeNode *node = reinterpret_cast<ShellTreeNode *>(ptvItem->lParam);
 		auto cachedIconIndex = GetCachedIconIndex(node);
 
-		if (cachedIconIndex)
-		{
-			ptvItem->iImage = *cachedIconIndex;
-			ptvItem->iSelectedImage = *cachedIconIndex;
-		}
-		else
-		{
-			ptvItem->iImage = m_iFolderIcon;
-			ptvItem->iSelectedImage = m_iFolderIcon;
-		}
+		auto icon = cachedIconIndex ? GetTreeIconIndex(*cachedIconIndex) : std::nullopt;
+		ptvItem->iImage = icon.value_or(m_folderIcon);
+		ptvItem->iSelectedImage = ptvItem->iImage;
 
 		QueueIconTask(ptvItem->hItem);
 	}
@@ -703,10 +750,10 @@ void ShellTreeView::ProcessIconResult(int iconResultId)
 	TVITEM tvItem;
 	tvItem.mask = TVIF_HANDLE | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_STATE;
 	tvItem.hItem = result->treeItem;
-	tvItem.iImage = result->iconIndex;
-	tvItem.iSelectedImage = result->iconIndex;
+	tvItem.iImage = GetTreeIconIndex(result->iconIndex).value_or(m_folderIcon);
+	tvItem.iSelectedImage = tvItem.iImage;
 	tvItem.stateMask = TVIS_OVERLAYMASK;
-	tvItem.state = INDEXTOOVERLAYMASK(result->overlayIndex);
+	tvItem.state = INDEXTOOVERLAYMASK(GetTreeOverlayIndex(result->overlayIndex));
 	TreeView_SetItem(m_hTreeView, &tvItem);
 }
 

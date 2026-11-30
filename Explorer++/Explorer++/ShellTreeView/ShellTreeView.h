@@ -19,6 +19,8 @@
 #include <boost/signals2.hpp>
 #include <concurrencpp/concurrencpp.h>
 #include <wil/com.h>
+#include <commoncontrols.h>
+#include <bitset>
 #include <optional>
 
 class AppServices;
@@ -175,6 +177,9 @@ private:
 	void OnDirectoryUpdated(PCIDLIST_ABSOLUTE simplePidl);
 
 	/* Icons. */
+	void InitializeImageList();
+	std::optional<int> GetTreeIconIndex(int systemIconIndex);
+	int GetTreeOverlayIndex(int overlayIndex);
 	void QueueIconTask(HTREEITEM treeItem);
 	static std::optional<IconResult> FindIconAsync(HWND treeView, int iconResultId, int nodeId,
 		HTREEITEM treeItem, PCIDLIST_ABSOLUTE pidl);
@@ -253,7 +258,11 @@ private:
 
 	CachedIcons *m_cachedIcons;
 
-	int m_iFolderIcon;
+	wil::com_ptr_nothrow<IImageList> m_systemIcons;
+	wil::unique_himagelist m_treeIcons;
+	std::unordered_map<int, int> m_treeIconIndices;
+	std::bitset<16> m_treeOverlays;
+	int m_folderIcon;
 	int m_favoritesIcon;
 
 	HTREEITEM m_middleButtonItem;

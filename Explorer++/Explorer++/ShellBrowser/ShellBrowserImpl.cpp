@@ -306,10 +306,13 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 		SetTileViewInfo();
 		break;
 
+	case ViewMode::Details:
+		SizeInitialNameColumn();
+		break;
+
 	case ViewMode::Icons:
 	case ViewMode::SmallIcons:
 	case ViewMode::List:
-	case ViewMode::Details:
 	case ViewMode::Thumbnails:
 	case ViewMode::ExtraLargeIcons:
 	case ViewMode::LargeIcons:
