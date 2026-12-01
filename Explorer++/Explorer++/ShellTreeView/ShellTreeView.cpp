@@ -66,6 +66,7 @@ struct ComputerFolder
 	std::wstring path;
 	wil::unique_cotaskmem_string windowsPath;
 	wil::unique_cotaskmem_string defaultPath;
+	std::optional<int> customIcon;
 	bool shown = false;
 };
 
@@ -83,8 +84,15 @@ std::filesystem::path GetOneDriveRoot()
 		std::error_code error;
 		if (path.is_absolute() && std::filesystem::is_directory(path, error))
 		{
-			return path;
+			return path.has_filename() ? path : path.parent_path();
 		}
+	}
+
+	wil::unique_cotaskmem_string path;
+	if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_SkyDrive, KF_FLAG_DEFAULT, nullptr, &path))
+		&& path)
+	{
+		return path.get();
 	}
 
 	return {};
@@ -95,7 +103,7 @@ bool FolderPathsEqual(const wchar_t *first, const wchar_t *second)
 	return first && second && CompareStringOrdinal(first, -1, second, -1, TRUE) == CSTR_EQUAL;
 }
 
-std::vector<ComputerFolder> GetComputerFolders()
+std::vector<ComputerFolder> GetComputerFolders(const std::filesystem::path &oneDriveRoot)
 {
 	const struct
 	{
@@ -104,7 +112,6 @@ std::vector<ComputerFolder> GetComputerFolders()
 	} locations[] = { { FOLDERID_Desktop, L"Desktop" }, { FOLDERID_Documents, L"Documents" },
 		{ FOLDERID_Downloads, L"Downloads" } };
 
-	auto oneDriveRoot = GetOneDriveRoot();
 	std::vector<ComputerFolder> folders;
 
 	for (const auto &location : locations)
@@ -238,6 +245,13 @@ ShellTreeView::ShellTreeView(HWND parent, BrowserWindow *browser, AppServices *a
 	m_connections.push_back(bookmarks->bookmarkItemMovedSignal.AddObserver(
 		[this](BookmarkItem *, const BookmarkItem *, size_t, const BookmarkItem *, size_t)
 		{ RebuildBookmarks(); }));
+	m_connections.push_back(bookmarks->bookmarkItemPreRemovalSignal.AddObserver(
+		[this](BookmarkItem &item)
+		{
+			item.VisitRecursively(
+				[this](BookmarkItem *child)
+				{ std::erase(m_config->expandedFavoriteFolders, child->GetGUID()); });
+		}));
 	m_connections.push_back(bookmarks->bookmarkItemRemovedSignal.AddObserver(
 		[this](const std::wstring &) { RebuildBookmarks(); }));
 }
@@ -273,6 +287,46 @@ LRESULT ShellTreeView::TreeViewProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 	case WM_SETFOCUS:
 		m_commandTarget.TargetFocused();
 		break;
+
+	case WM_LBUTTONDOWN:
+	case WM_LBUTTONDBLCLK:
+	{
+		if (!WI_IsFlagSet(wParam, MK_SHIFT))
+		{
+			break;
+		}
+
+		TVHITTESTINFO hitTestInfo{};
+		hitTestInfo.pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+		TreeView_HitTest(m_hTreeView, &hitTestInfo);
+		if (!hitTestInfo.hItem
+			|| !(hitTestInfo.flags & (TVHT_ONITEMICON | TVHT_ONITEMLABEL)))
+		{
+			break;
+		}
+
+		auto bookmark = m_bookmarkItems.find(hitTestInfo.hItem);
+		if (bookmark != m_bookmarkItems.end() && !bookmark->second->IsBookmark())
+		{
+			break;
+		}
+
+		// Handle this before the tree changes selection and navigates the current tab.
+		if (msg == WM_LBUTTONDOWN)
+		{
+			if (bookmark != m_bookmarkItems.end())
+			{
+				m_browser->OpenItem(bookmark->second->GetLocation(),
+					OpenFolderDisposition::ForegroundTab);
+			}
+			else
+			{
+				auto pidl = GetNodePidl(hitTestInfo.hItem);
+				m_browser->OpenItem(pidl.get(), OpenFolderDisposition::ForegroundTab);
+			}
+		}
+		return 0;
+	}
 
 	case WM_MBUTTONDOWN:
 	{
@@ -360,6 +414,10 @@ LRESULT ShellTreeView::ParentWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM
 				OnItemExpanding(reinterpret_cast<NMTREEVIEW *>(lParam));
 				break;
 
+			case TVN_ITEMEXPANDED:
+				OnBookmarkItemExpanded(reinterpret_cast<NMTREEVIEW *>(lParam));
+				break;
+
 			case TVN_KEYDOWN:
 				return OnKeyDown(reinterpret_cast<NMTVKEYDOWN *>(lParam));
 
@@ -410,9 +468,6 @@ bool ShellTreeView::IsBookmarkItem(HTREEITEM item) const
 void ShellTreeView::RebuildBookmarks()
 {
 	m_rebuildingBookmarks = true;
-	bool expanded = !m_bookmarksRootItem
-		|| WI_IsFlagSet(TreeView_GetItemState(m_hTreeView, m_bookmarksRootItem, TVIS_EXPANDED),
-			TVIS_EXPANDED);
 	if (m_bookmarksRootItem)
 	{
 		m_bookmarkItems.clear();
@@ -436,7 +491,7 @@ void ShellTreeView::RebuildBookmarks()
 		m_bookmarksRootItem = TreeView_InsertItem(m_hTreeView, &insert);
 		m_bookmarkItems.emplace(m_bookmarksRootItem, bookmarksMenu);
 		AddBookmarkChildren(m_bookmarksRootItem, bookmarksMenu);
-		if (expanded)
+		if (m_config->favoritesTreeExpanded)
 		{
 			TreeView_Expand(m_hTreeView, m_bookmarksRootItem, TVE_EXPAND);
 		}
@@ -461,7 +516,45 @@ void ShellTreeView::AddBookmarkChildren(HTREEITEM parent, const BookmarkItem *fo
 		if (child->IsFolder())
 		{
 			AddBookmarkChildren(item, child.get());
+			const auto &expanded = m_config->expandedFavoriteFolders;
+			if (!child->GetChildren().empty()
+				&& std::ranges::find(expanded, child->GetGUID()) != expanded.end())
+			{
+				TreeView_Expand(m_hTreeView, item, TVE_EXPAND);
+			}
 		}
+	}
+}
+
+void ShellTreeView::OnBookmarkItemExpanded(const NMTREEVIEW *nmtv)
+{
+	if (m_rebuildingBookmarks)
+	{
+		return;
+	}
+
+	auto bookmark = m_bookmarkItems.find(nmtv->itemNew.hItem);
+	if (bookmark == m_bookmarkItems.end() || !bookmark->second->IsFolder())
+	{
+		return;
+	}
+
+	bool expanded = WI_IsFlagSet(nmtv->itemNew.state, TVIS_EXPANDED);
+	if (nmtv->itemNew.hItem == m_bookmarksRootItem)
+	{
+		m_config->favoritesTreeExpanded = expanded;
+		return;
+	}
+
+	auto &folders = m_config->expandedFavoriteFolders;
+	const auto &guid = bookmark->second->GetGUID();
+	if (!expanded)
+	{
+		std::erase(folders, guid);
+	}
+	else if (std::ranges::find(folders, guid) == folders.end())
+	{
+		folders.push_back(guid);
 	}
 }
 
@@ -596,6 +689,71 @@ std::optional<int> ShellTreeView::GetTreeIconIndex(int systemIconIndex)
 
 	m_treeIconIndices.emplace(systemIconIndex, index);
 	return index;
+}
+
+std::optional<int> ShellTreeView::GetOneDriveTreeIcon(PCIDLIST_ABSOLUTE pidl)
+{
+	if (m_oneDriveIcon)
+	{
+		return m_oneDriveIcon;
+	}
+
+	auto useShellIcon = [this](PCIDLIST_ABSOLUTE iconPidl)
+	{
+		SHFILEINFO icon = {};
+		if (SHGetFileInfo(reinterpret_cast<LPCTSTR>(iconPidl), 0, &icon, sizeof(icon),
+				SHGFI_PIDL | SHGFI_SYSICONINDEX | SHGFI_SMALLICON))
+		{
+			auto index = GetTreeIconIndex(icon.iIcon);
+			if (index && *index != m_folderIcon)
+			{
+				m_oneDriveIcon = index;
+			}
+		}
+		return m_oneDriveIcon.has_value();
+	};
+
+	if (useShellIcon(pidl))
+	{
+		return m_oneDriveIcon;
+	}
+
+	unique_pidl_absolute knownPidl;
+	if (SUCCEEDED(SHGetKnownFolderIDList(FOLDERID_SkyDrive, KF_FLAG_DONT_VERIFY, nullptr,
+			wil::out_param(knownPidl))) && knownPidl && useShellIcon(knownPidl.get()))
+	{
+		return m_oneDriveIcon;
+	}
+
+	const struct
+	{
+		const wchar_t *environmentVariable;
+		const wchar_t *relativePath;
+	} installs[] = { { L"LOCALAPPDATA", L"Microsoft\\OneDrive\\OneDrive.exe" },
+		{ L"ProgramFiles", L"Microsoft OneDrive\\OneDrive.exe" },
+		{ L"ProgramFiles(x86)", L"Microsoft OneDrive\\OneDrive.exe" } };
+	for (const auto &install : installs)
+	{
+		auto base = GetExpandedEnvironmentVariable(install.environmentVariable);
+		if (!base || base->empty())
+		{
+			continue;
+		}
+
+		auto path = std::filesystem::path(*base) / install.relativePath;
+		wil::unique_hicon icon;
+		if (path.is_absolute() && ExtractIconEx(path.c_str(), 0, nullptr, &icon, 1) == 1 && icon)
+		{
+			int index = ImageList_AddIcon(m_treeIcons.get(), icon.get());
+			if (index >= 0)
+			{
+				m_oneDriveIcon = index;
+				break;
+			}
+		}
+	}
+
+	return m_oneDriveIcon;
 }
 
 int ShellTreeView::GetTreeOverlayIndex(int overlayIndex)
@@ -1150,7 +1308,23 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 		items.emplace_back(ILCombine(pidlDirectory.get(), pidlItem.get()));
 	}
 
-	auto folders = isComputerRoot ? GetComputerFolders() : std::vector<ComputerFolder>{};
+	std::vector<ComputerFolder> folders;
+	if (isComputerRoot)
+	{
+		auto oneDriveRoot = GetOneDriveRoot();
+		folders = GetComputerFolders(oneDriveRoot);
+		if (!oneDriveRoot.empty())
+		{
+			ComputerFolder folder;
+			if (SUCCEEDED(SHParseDisplayName(oneDriveRoot.c_str(), nullptr,
+					wil::out_param(folder.pidl), 0, nullptr)))
+			{
+				folder.path = oneDriveRoot.native();
+				folder.customIcon = GetOneDriveTreeIcon(folder.pidl.get());
+				folders.push_back(std::move(folder));
+			}
+		}
+	}
 
 	for (const auto &item : items)
 	{
@@ -1173,7 +1347,8 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 		{
 			if (!preferred->shown)
 			{
-				preferred->shown = AddItem(hParent, item.get()) != nullptr;
+				preferred->shown =
+					AddItem(hParent, item.get(), TVI_LAST, false, preferred->customIcon) != nullptr;
 			}
 		}
 		else if (std::ranges::none_of(folders,
@@ -1191,7 +1366,7 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 	{
 		if (!folder.shown)
 		{
-			AddItem(hParent, folder.pidl.get(), TVI_LAST, true);
+			AddItem(hParent, folder.pidl.get(), TVI_LAST, true, folder.customIcon);
 		}
 	}
 
@@ -1204,7 +1379,7 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 }
 
 HTREEITEM ShellTreeView::AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter,
-	bool absoluteChild)
+	bool absoluteChild, std::optional<int> customIcon)
 {
 	wil::com_ptr_nothrow<IShellItem2> shellItem;
 	HRESULT hr = SHCreateItemFromIDList(pidl, IID_PPV_ARGS(&shellItem));
@@ -1236,7 +1411,7 @@ HTREEITEM ShellTreeView::AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREE
 	{
 		nodeType = ShellTreeNodeType::AbsoluteChild;
 	}
-	auto node = std::make_unique<ShellTreeNode>(nodeType, pidl, shellItem.get());
+	auto node = std::make_unique<ShellTreeNode>(nodeType, pidl, shellItem.get(), customIcon);
 
 	wil::unique_cotaskmem_string displayName;
 	hr = node->GetShellItem()->GetDisplayName(DISPLAY_NAME_TYPE, &displayName);
@@ -1274,8 +1449,8 @@ HTREEITEM ShellTreeView::AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREE
 	tvItem.mask =
 		TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_PARAM | TVIF_CHILDREN | TVIF_STATE;
 	tvItem.pszText = displayName.get();
-	tvItem.iImage = I_IMAGECALLBACK;
-	tvItem.iSelectedImage = I_IMAGECALLBACK;
+	tvItem.iImage = customIcon.value_or(I_IMAGECALLBACK);
+	tvItem.iSelectedImage = tvItem.iImage;
 	tvItem.lParam = reinterpret_cast<LPARAM>(rawNode);
 	tvItem.cChildren = I_CHILDRENCALLBACK;
 	tvItem.stateMask = TVIS_CUT;

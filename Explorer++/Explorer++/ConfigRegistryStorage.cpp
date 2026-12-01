@@ -10,6 +10,7 @@
 #include "Storage.h"
 #include "../Helper/RegistrySettings.h"
 #include <wil/registry.h>
+#include <list>
 
 namespace
 {
@@ -116,6 +117,11 @@ void LoadFromKey(HKEY settingsKey, Config &config)
 		config.showQuickAccessInTreeView);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowBookmarksInTreeView",
 		config.showBookmarksInTreeView);
+	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"FavoritesTreeExpanded",
+		config.favoritesTreeExpanded);
+	std::list<std::wstring> expandedFolders;
+	RegistrySettings::ReadStringList(settingsKey, L"ExpandedFavoriteFolder", expandedFolders);
+	config.expandedFavoriteFolders.assign(expandedFolders.begin(), expandedFolders.end());
 
 	auto theme = config.theme.get();
 	res = RegistrySettings::ReadEnumValue(settingsKey, L"Theme", theme);
@@ -305,6 +311,9 @@ void SaveToKey(HKEY settingsKey, const Config &config)
 		config.showQuickAccessInTreeView.get());
 	RegistrySettings::SaveDword(settingsKey, L"ShowBookmarksInTreeView",
 		config.showBookmarksInTreeView.get());
+	RegistrySettings::SaveDword(settingsKey, L"FavoritesTreeExpanded", config.favoritesTreeExpanded);
+	RegistrySettings::SaveStringList(settingsKey, L"ExpandedFavoriteFolder",
+		{ config.expandedFavoriteFolders.begin(), config.expandedFavoriteFolders.end() });
 	RegistrySettings::SaveDword(settingsKey, L"Theme", static_cast<DWORD>(config.theme.get()));
 	RegistrySettings::SaveString(settingsKey, L"NewTabDirectory", config.defaultTabDirectory);
 	RegistrySettings::SaveString(settingsKey, L"AsyncIconPatterns", config.asyncIconPatterns.get());

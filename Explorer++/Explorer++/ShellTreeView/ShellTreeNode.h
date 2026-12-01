@@ -6,6 +6,7 @@
 
 #include "../Helper/ShellHelper.h"
 #include <memory>
+#include <optional>
 #include <vector>
 
 class DirectoryWatcher;
@@ -30,10 +31,12 @@ enum class ShellTreeNodeType
 class ShellTreeNode
 {
 public:
-	ShellTreeNode(ShellTreeNodeType type, PCIDLIST_ABSOLUTE pidl, IShellItem2 *shellItem);
+	ShellTreeNode(ShellTreeNodeType type, PCIDLIST_ABSOLUTE pidl, IShellItem2 *shellItem,
+		std::optional<int> customIcon);
 	~ShellTreeNode();
 
 	int GetId() const;
+	std::optional<int> GetCustomIcon() const;
 	IShellItem2 *GetShellItem() const;
 	ShellTreeNodeType GetType() const;
 	unique_pidl_absolute GetFullPidl() const;
@@ -60,6 +63,7 @@ private:
 	static inline int idCounter = 0;
 
 	ShellTreeNodeType m_type;
+	std::optional<int> m_customIcon;
 
 	// Root items and children placed outside their actual namespace keep their full PIDL.
 	unique_pidl_absolute m_absolutePidl;

@@ -8,8 +8,9 @@
 #include <ranges>
 
 ShellTreeNode::ShellTreeNode(ShellTreeNodeType type, PCIDLIST_ABSOLUTE pidl,
-	IShellItem2 *shellItem) :
+	IShellItem2 *shellItem, std::optional<int> customIcon) :
 	m_type(type),
+	m_customIcon(customIcon),
 	m_absolutePidl(type != ShellTreeNodeType::Child ? ILCloneFull(pidl) : nullptr),
 	m_childPidl(type == ShellTreeNodeType::Child ? ILCloneChild(ILFindLastID(pidl)) : nullptr),
 	m_shellItem(shellItem)
@@ -21,6 +22,11 @@ ShellTreeNode::~ShellTreeNode() = default;
 int ShellTreeNode::GetId() const
 {
 	return m_id;
+}
+
+std::optional<int> ShellTreeNode::GetCustomIcon() const
+{
+	return m_customIcon;
 }
 
 IShellItem2 *ShellTreeNode::GetShellItem() const

@@ -199,8 +199,8 @@ void ShellTreeView::OnItemUpdated(PCIDLIST_ABSOLUTE simplePidl, PCIDLIST_ABSOLUT
 	TVITEM tvItemUpdate = {};
 	tvItemUpdate.mask = TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN | TVIF_TEXT | TVIF_STATE;
 	tvItemUpdate.hItem = item;
-	tvItemUpdate.iImage = I_IMAGECALLBACK;
-	tvItemUpdate.iSelectedImage = I_IMAGECALLBACK;
+	tvItemUpdate.iImage = node->GetCustomIcon().value_or(I_IMAGECALLBACK);
+	tvItemUpdate.iSelectedImage = tvItemUpdate.iImage;
 	tvItemUpdate.cChildren = I_CHILDRENCALLBACK;
 	tvItemUpdate.pszText = displayName.get();
 	tvItemUpdate.stateMask = TVIS_CUT;

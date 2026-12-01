@@ -30,6 +30,7 @@ constexpr wchar_t SETTING_NODE_NAME[] = L"Setting";
 
 constexpr wchar_t MAIN_FONT_NODE_NAME[] = L"MainFont";
 constexpr wchar_t STARTUP_FOLDERS_NODE_NAME[] = L"StartupFolders";
+constexpr wchar_t EXPANDED_FAVORITES_NODE_NAME[] = L"ExpandedFavoriteFolders";
 
 HRESULT GetSettingNode(IXMLDOMNode *settingsNode, const std::wstring &settingName,
 	IXMLDOMNode **outputNode)
@@ -233,6 +234,21 @@ void LoadFromNode(IXMLDOMNode *settingsNode, Config &config)
 		config.checkPinnedToNamespaceTreeProperty);
 	GetBoolSetting(settingsNode, L"ShowQuickAccessInTreeView", config.showQuickAccessInTreeView);
 	GetBoolSetting(settingsNode, L"ShowBookmarksInTreeView", config.showBookmarksInTreeView);
+	GetBoolSetting(settingsNode, L"FavoritesTreeExpanded", config.favoritesTreeExpanded);
+	if (wil::com_ptr_nothrow<IXMLDOMNode> node;
+		GetSettingNode(settingsNode, EXPANDED_FAVORITES_NODE_NAME, &node) == S_OK)
+	{
+		config.expandedFavoriteFolders = XMLSettings::ReadItemList<std::wstring>(node.get(),
+			L"Folder", [](IXMLDOMNode *folder) -> std::optional<std::wstring>
+			{
+				wil::unique_bstr guid;
+				if (folder->get_text(&guid) != S_OK || !guid || !*guid.get())
+				{
+					return std::nullopt;
+				}
+				return std::wstring(guid.get());
+			});
+	}
 
 	auto theme = config.theme.get();
 
@@ -477,6 +493,21 @@ void SaveToNode(IXMLDOMDocument *xmlDocument, IXMLDOMElement *settingsNode, cons
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"ShowBookmarksInTreeView",
 		XMLSettings::EncodeBoolValue(config.showBookmarksInTreeView.get()));
+	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
+		L"FavoritesTreeExpanded", XMLSettings::EncodeBoolValue(config.favoritesTreeExpanded));
+	if (!config.expandedFavoriteFolders.empty())
+	{
+		wil::com_ptr_nothrow<IXMLDOMElement> node;
+		XMLSettings::CreateElementNode(xmlDocument, &node, settingsNode, SETTING_NODE_NAME,
+			EXPANDED_FAVORITES_NODE_NAME);
+		if (node)
+		{
+			XMLSettings::SaveItemList<std::wstring>(xmlDocument, node.get(),
+				config.expandedFavoriteFolders, L"Folder",
+				[](IXMLDOMDocument *, IXMLDOMElement *folder, const std::wstring &guid)
+				{ folder->put_text(wil::make_bstr_nothrow(guid.c_str()).get()); });
+		}
+	}
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME, L"Theme",
 		XMLSettings::EncodeIntValue(static_cast<int>(config.theme.get())));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,

@@ -101,6 +101,8 @@ struct Config
 	bool checkPinnedToNamespaceTreeProperty = false;
 	ValueWrapper<bool> showQuickAccessInTreeView = true;
 	ValueWrapper<bool> showBookmarksInTreeView = true;
+	bool favoritesTreeExpanded = true;
+	std::vector<std::wstring> expandedFavoriteFolders;
 
 	// Display window
 	ValueWrapper<COLORREF> displayWindowCentreColor = DisplayWindowDefaults::CENTRE_COLOR;

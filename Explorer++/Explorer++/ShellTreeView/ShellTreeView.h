@@ -126,13 +126,14 @@ private:
 	int CALLBACK CompareItems(LPARAM lParam1, LPARAM lParam2);
 	HRESULT ExpandDirectory(HTREEITEM hParent);
 	HTREEITEM AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter = TVI_LAST,
-		bool absoluteChild = false);
+		bool absoluteChild = false, std::optional<int> customIcon = std::nullopt);
 	void SortChildren(HTREEITEM parent);
 	void OnGetDisplayInfo(NMTVDISPINFO *pnmtvdi);
 	void OnSelectionChanged(const NMTREEVIEW *eventInfo);
 	void OnSelectionChangedTimer();
 	void HandleSelectionChanged(const NMTREEVIEW *eventInfo);
 	void OnItemExpanding(const NMTREEVIEW *nmtv);
+	void OnBookmarkItemExpanded(const NMTREEVIEW *nmtv);
 	LRESULT OnKeyDown(const NMTVKEYDOWN *keyDown);
 	void OnMiddleButtonDown(const POINT *pt);
 	void OnMiddleButtonUp(const POINT *pt, UINT keysDown);
@@ -178,6 +179,7 @@ private:
 
 	/* Icons. */
 	void InitializeImageList();
+	std::optional<int> GetOneDriveTreeIcon(PCIDLIST_ABSOLUTE pidl);
 	std::optional<int> GetTreeIconIndex(int systemIconIndex);
 	int GetTreeOverlayIndex(int overlayIndex);
 	void QueueIconTask(HTREEITEM treeItem);
@@ -234,7 +236,7 @@ private:
 	ScopedDropTargetRegistration m_dropTargetRegistration;
 	std::vector<std::unique_ptr<WindowSubclass>> m_windowSubclasses;
 	std::vector<boost::signals2::scoped_connection> m_connections;
-	const Config *const m_config;
+	Config *const m_config;
 	ClipboardStore *const m_clipboardStore;
 	ScopedBrowserCommandTarget m_commandTarget;
 
@@ -264,6 +266,7 @@ private:
 	std::bitset<16> m_treeOverlays;
 	int m_folderIcon;
 	int m_favoritesIcon;
+	std::optional<int> m_oneDriveIcon;
 
 	HTREEITEM m_middleButtonItem;
 
