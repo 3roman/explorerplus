@@ -58,6 +58,7 @@ private:
 	void LayoutBreadcrumb();
 	void PaintBreadcrumb(HWND hwnd);
 	void ShowChildrenMenu(const PidlAbsolute &pidl, const RECT &arrowRect);
+	bool BuildFilesystemBreadcrumbs(const PidlAbsolute &pidl);
 
 	HWND GetEditControl() const;
 	void OnFontOrDpiUpdated();
@@ -70,8 +71,12 @@ private:
 	{
 		PidlAbsolute pidl;
 		std::wstring name;
+		std::wstring path;
+		int iconIndex = I_IMAGENONE;
 		RECT rect = {};
 		RECT arrowRect = {};
+
+		PidlAbsolute ResolvePidl() const;
 	};
 	std::vector<BreadcrumbItem> m_breadcrumbItems;
 	int m_hoverIndex = -1;

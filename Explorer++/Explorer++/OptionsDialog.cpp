@@ -6,7 +6,6 @@
 #include "OptionsDialog.h"
 #include "AdvancedOptionsPage.h"
 #include "AppearanceOptionsPage.h"
-#include "AsyncIconsOptionsPage.h"
 #include "DarkModeManager.h"
 #include "DefaultSettingsOptionsPage.h"
 #include "FilesFoldersOptionsPage.h"
@@ -141,8 +140,6 @@ void OptionsDialog::AddPages()
 	AddPage(std::make_unique<FontsOptionsPage>(m_hDlg, m_resourceLoader, m_config,
 		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd));
 	AddPage(std::make_unique<FilesFoldersOptionsPage>(m_hDlg, m_resourceLoader, m_tabList, m_config,
-		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd));
-	AddPage(std::make_unique<AsyncIconsOptionsPage>(m_hDlg, m_resourceLoader, m_config,
 		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd));
 	AddPage(std::make_unique<WindowOptionsPage>(m_hDlg, m_resourceLoader, m_config,
 		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd));

@@ -117,10 +117,6 @@ ShellBrowserImpl::ShellBrowserImpl(const FolderSettings &folderSettings,
 {
 	InitializeListView();
 
-	OnAsyncIconPatternsChanged(m_config->asyncIconPatterns.get());
-	m_connections.push_back(m_config->asyncIconPatterns.addObserver(
-		std::bind_front(&ShellBrowserImpl::OnAsyncIconPatternsChanged, this)));
-
 	m_connections.push_back(m_appServices->GetNavigationEvents()->AddStartedObserver(
 		std::bind_front(&ShellBrowserImpl::OnNavigationStarted, this),
 		NavigationEventScope::ForShellBrowser(*this)));
@@ -284,7 +280,13 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 		return;
 	}
 
-	const bool wasDetails = m_folderSettings.viewMode == ViewMode::Details;
+	const bool detailsChanged = m_folderSettings.viewMode == ViewMode::Details
+		|| viewMode == ViewMode::Details;
+	if (detailsChanged)
+	{
+		m_directoryState.m_iconStopSource = std::make_unique<ScopedStopSource>();
+		ListView_SetItemState(m_listView, -1, 0, LVIS_OVERLAYMASK);
+	}
 
 	// The view mode is being changed from thumbnails view to either another thumbnails view, or a
 	// non-thumbnails view. In both cases, the existing thumbnails view needs to be removed.
@@ -295,9 +297,10 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 
 	SetViewModeInternal(viewMode);
 
-	if (wasDetails)
+	if (detailsChanged && !IsThumbnailsViewMode(viewMode))
 	{
-		RestoreDeferredDetailsIcons();
+		// Details uses its own image indices, so repaint from the item data.
+		InvalidateAllItemImages();
 	}
 
 	switch (viewMode)
@@ -372,7 +375,6 @@ void ShellBrowserImpl::SetViewModeInternal(ViewMode viewMode)
 
 	case ViewMode::SmallIcons:
 	case ViewMode::List:
-	case ViewMode::Details:
 	{
 		wil::com_ptr_nothrow<IImageList> pImageList;
 		SHGetImageList(SHIL_SMALL, IID_PPV_ARGS(&pImageList));
@@ -380,6 +382,9 @@ void ShellBrowserImpl::SetViewModeInternal(ViewMode viewMode)
 			LVSIL_SMALL);
 	}
 	break;
+	case ViewMode::Details:
+		SetUpDetailsImageList();
+		break;
 	}
 
 	DeleteAllColumns();

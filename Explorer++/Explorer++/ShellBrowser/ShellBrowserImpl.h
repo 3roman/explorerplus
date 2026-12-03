@@ -33,8 +33,10 @@
 #include <concurrencpp/concurrencpp.h>
 #include <wil/com.h>
 #include <wil/resource.h>
+#include <commoncontrols.h>
 #include <thumbcache.h>
 #include <future>
+#include <map>
 #include <memory>
 #include <optional>
 #include <unordered_map>
@@ -305,7 +307,6 @@ private:
 		std::vector<AwaitingAdd_t> awaitingAddList;
 
 		std::unique_ptr<ScopedStopSource> m_iconStopSource = std::make_unique<ScopedStopSource>();
-		std::unordered_set<int> deferredDetailsIcons;
 
 		// Directory monitoring
 		std::unique_ptr<DirectoryWatcher> directoryWatcher;
@@ -574,11 +575,11 @@ private:
 	std::optional<int> GetItemGroupId(int index);
 
 	/* Listview icons. */
-	void OnAsyncIconPatternsChanged(const std::wstring &patterns);
-	bool ShouldLoadIconAsync(const ItemInfo_t &item) const;
+	void SetUpDetailsImageList();
+	int GetEmbeddedFileIcon(const ItemInfo_t &item);
+	int GetDetailsShellIcon(int systemIndex, int overlayIndex);
 	concurrencpp::null_result RetrieveIcon(WeakPtr<ShellBrowserImpl> weakSelf, PidlAbsolute pidl,
-		int internalIndex, std::optional<std::wstring> detailsFilePath);
-	void RestoreDeferredDetailsIcons();
+		int internalIndex);
 	void ProcessIconResult(int internalIndex, int iconIndex, int overlayIndex);
 
 	/* Thumbnails view. */
@@ -685,7 +686,10 @@ private:
 	ClipboardStore *const m_clipboardStore;
 	const ResourceLoader *const m_resourceLoader;
 	FolderSettings m_folderSettings;
-	std::wstring m_asyncIconPatterns;
+	wil::com_ptr_nothrow<IImageList> m_detailsSystemIcons;
+	wil::unique_himagelist m_detailsIcons;
+	std::unordered_map<int, int> m_embeddedFileIconIndices;
+	std::map<std::pair<int, int>, int> m_detailsShellIconIndices;
 
 	int m_middleButtonItem;
 

@@ -304,9 +304,6 @@
     <ClCompile Include="FilesFoldersOptionsPage.cpp">
       <Filter>Dialogs\Options</Filter>
     </ClCompile>
-    <ClCompile Include="AsyncIconsOptionsPage.cpp">
-      <Filter>Dialogs\Options</Filter>
-    </ClCompile>
     <ClCompile Include="TabsOptionsPage.cpp">
       <Filter>Dialogs\Options</Filter>
     </ClCompile>
@@ -1233,9 +1230,6 @@
     <ClInclude Include="FilesFoldersOptionsPage.h">
       <Filter>Dialogs\Options</Filter>
     </ClInclude>
-    <ClInclude Include="AsyncIconsOptionsPage.h">
-      <Filter>Dialogs\Options</Filter>
-    </ClInclude>
     <ClInclude Include="TabsOptionsPage.h">
       <Filter>Dialogs\Options</Filter>
     </ClInclude>
@@ -2018,6 +2012,42 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="res\Explorer++.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\amv.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\col.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\hls.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\htk.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\lsz.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\pbu.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\prs.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\rls.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\sst.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\tsa.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\tsaa.ico">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="res\file-types\ufw.ico">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="VersionConstants.h">

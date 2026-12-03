@@ -3,6 +3,18 @@
 // Used by Explorer++_NoTranslation.rc
 //
 #define IDI_MAIN                        105
+#define IDI_FILE_HTK                    1600
+#define IDI_FILE_HLS                    1601
+#define IDI_FILE_AMV                    1602
+#define IDI_FILE_PBU                    1603
+#define IDI_FILE_UFW                    1604
+#define IDI_FILE_LSZ                    1605
+#define IDI_FILE_RLS                    1606
+#define IDI_FILE_PRS                    1607
+#define IDI_FILE_SST                    1608
+#define IDI_FILE_COL                    1609
+#define IDI_FILE_TSA                    1610
+#define IDI_FILE_TSAA                   1611
 #define IDB_CUT_16                      250
 #define IDB_CUT_WINDOWS_10_16           251
 #define IDB_BACK_16                     252

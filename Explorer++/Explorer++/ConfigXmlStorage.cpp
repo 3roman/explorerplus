@@ -224,10 +224,6 @@ void LoadFromNode(IXMLDOMNode *settingsNode, Config &config)
 	GetBoolSetting(settingsNode, L"TreeViewDelayEnabled", config.treeViewDelayEnabled);
 	GetEnumSetting(settingsNode, L"ViewModeGlobal", config.defaultFolderSettings.viewMode);
 	GetTextSetting(settingsNode, L"NewTabDirectory", config.defaultTabDirectory);
-	if (std::wstring patterns; GetTextSetting(settingsNode, L"AsyncIconPatterns", patterns) == S_OK)
-	{
-		config.asyncIconPatterns = patterns;
-	}
 	GetEnumSetting(settingsNode, L"InfoTipType", config.infoTipType);
 	GetEnumSetting(settingsNode, L"IconTheme", config.iconSet);
 	GetBoolSetting(settingsNode, L"CheckPinnedToNamespaceTreeProperty",
@@ -398,8 +394,6 @@ void SaveToNode(IXMLDOMDocument *xmlDocument, IXMLDOMElement *settingsNode, cons
 		L"NextToCurrent", XMLSettings::EncodeBoolValue(config.openNewTabNextToCurrent));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"NewTabDirectory", config.defaultTabDirectory.c_str());
-	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
-		L"AsyncIconPatterns", config.asyncIconPatterns.get().c_str());
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"OneClickActivate",
 		XMLSettings::EncodeBoolValue(config.globalFolderSettings.oneClickActivate.get()));

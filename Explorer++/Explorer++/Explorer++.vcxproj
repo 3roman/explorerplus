@@ -1330,7 +1330,6 @@
     <ClCompile Include="DriveModel.cpp" />
     <ClCompile Include="DrivesToolbarView.cpp" />
     <ClCompile Include="FilesFoldersOptionsPage.cpp" />
-    <ClCompile Include="AsyncIconsOptionsPage.cpp" />
     <ClCompile Include="GeneralOptionsPage.cpp" />
     <ClCompile Include="OptionsPage.cpp" />
     <ClCompile Include="SearchTabsDialog.cpp" />
@@ -1724,7 +1723,6 @@
     <ClInclude Include="DrivesToolbarView.h" />
     <ClInclude Include="DriveWatcher.h" />
     <ClInclude Include="FilesFoldersOptionsPage.h" />
-    <ClInclude Include="AsyncIconsOptionsPage.h" />
     <ClInclude Include="GeneralOptionsPage.h" />
     <ClInclude Include="OptionsPage.h" />
     <ClInclude Include="SearchTabsDialog.h" />
@@ -1841,6 +1839,18 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="res\Explorer++.ico" />
+    <None Include="res\file-types\amv.ico" />
+    <None Include="res\file-types\col.ico" />
+    <None Include="res\file-types\hls.ico" />
+    <None Include="res\file-types\htk.ico" />
+    <None Include="res\file-types\lsz.ico" />
+    <None Include="res\file-types\pbu.ico" />
+    <None Include="res\file-types\prs.ico" />
+    <None Include="res\file-types\rls.ico" />
+    <None Include="res\file-types\sst.ico" />
+    <None Include="res\file-types\tsa.ico" />
+    <None Include="res\file-types\tsaa.ico" />
+    <None Include="res\file-types\ufw.ico" />
     <None Include="VersionConstants.h" />
   </ItemGroup>
   <ItemGroup>

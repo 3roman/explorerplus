@@ -33,10 +33,8 @@
 #include "../Helper/ListViewHelper.h"
 #include "../Helper/MenuHelper.h"
 #include "../Helper/ScopedDropTargetRegistration.h"
-#include "../Helper/ScopedRedrawDisabler.h"
 #include "../Helper/ShellHelper.h"
 #include "../Helper/WinRTBaseWrapper.h"
-#include <boost/algorithm/string.hpp>
 #include <boost/range/adaptor/transformed.hpp>
 #include <boost/range/iterator_range.hpp>
 #include <wil/common.h>
@@ -649,133 +647,157 @@ void ShellBrowserImpl::OnListViewGetDisplayInfo(LPARAM lParam)
 
 		if (m_folderSettings.viewMode == ViewMode::Details)
 		{
-			if (ShouldLoadIconAsync(itemInfo))
+			plvItem->iImage = GetEmbeddedFileIcon(itemInfo);
+			if (plvItem->iImage == I_IMAGENONE)
 			{
-				plvItem->iImage = I_IMAGENONE;
-				m_directoryState.deferredDetailsIcons.insert(internalIndex);
-				RetrieveIcon(m_weakPtrFactory.GetWeakPtr(), itemInfo.pidlComplete, internalIndex,
-					itemInfo.parsingName);
-			}
-			else
-			{
-				bool isFolder = WI_IsFlagSet(itemInfo.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY);
+				const bool isFolder = WI_IsFlagSet(itemInfo.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY);
 				auto icon = iconFetcher->GetIconIndex(itemInfo.pidlComplete.Raw());
-				plvItem->iImage = icon ? icon->iconIndex
-									  : iconFetcher->GetDefaultIconIndex(
-											isFolder ? DefaultIconType::Folder : DefaultIconType::File);
-				if (!(plvItem->mask & LVIF_STATE))
+				const int systemIndex = icon ? icon->iconIndex
+					: iconFetcher->GetDefaultIconIndex(
+						isFolder ? DefaultIconType::Folder : DefaultIconType::File);
+				const int overlay = icon ? icon->overlayIndex : 0;
+				plvItem->iImage = GetDetailsShellIcon(systemIndex, overlay);
+				if (!m_detailsIcons && overlay)
 				{
-					plvItem->state = 0;
-					plvItem->stateMask = 0;
+					if (!(plvItem->mask & LVIF_STATE))
+					{
+						plvItem->state = 0;
+						plvItem->stateMask = 0;
+					}
+					plvItem->mask |= LVIF_STATE;
+					plvItem->stateMask |= LVIS_OVERLAYMASK;
+					plvItem->state = (plvItem->state & ~LVIS_OVERLAYMASK)
+						| INDEXTOOVERLAYMASK(overlay);
 				}
-				plvItem->mask |= LVIF_STATE;
-				plvItem->stateMask |= LVIS_OVERLAYMASK;
-				plvItem->state = (plvItem->state & ~LVIS_OVERLAYMASK)
-					| INDEXTOOVERLAYMASK(icon ? icon->overlayIndex : 0);
 			}
 		}
 		else
 		{
 			plvItem->iImage = iconFetcher->GetCachedIconIndexOrDefault(itemInfo.pidlComplete.Raw());
-			RetrieveIcon(m_weakPtrFactory.GetWeakPtr(), itemInfo.pidlComplete, internalIndex,
-				std::nullopt);
+			RetrieveIcon(m_weakPtrFactory.GetWeakPtr(), itemInfo.pidlComplete, internalIndex);
 		}
 	}
 
 	plvItem->mask |= LVIF_DI_SETITEM;
 }
 
-void ShellBrowserImpl::OnAsyncIconPatternsChanged(const std::wstring &patterns)
+void ShellBrowserImpl::SetUpDetailsImageList()
 {
-	std::vector<std::wstring> parts;
-	boost::split(parts, patterns, boost::is_any_of(L";"));
-	std::wstring normalized;
-
-	for (auto &pattern : parts)
+	if (!m_detailsSystemIcons)
 	{
-		boost::trim(pattern);
-		if (pattern.starts_with(L"\\*"))
+		if (FAILED(SHGetImageList(SHIL_SMALL, IID_PPV_ARGS(&m_detailsSystemIcons))))
 		{
-			pattern.erase(0, 1);
+			return;
 		}
 
-		if (pattern.empty() || pattern.find_first_of(L"\\/:") != std::wstring::npos)
+		int width = 0;
+		int height = 0;
+		if (SUCCEEDED(m_detailsSystemIcons->GetIconSize(&width, &height)))
+		{
+			// System image lists are shared and must not be modified.
+			m_detailsIcons.reset(ImageList_Create(width, height, ILC_COLOR32 | ILC_MASK, 0, 16));
+		}
+	}
+
+	ListView_SetImageList(m_listView,
+		m_detailsIcons ? m_detailsIcons.get() : reinterpret_cast<HIMAGELIST>(m_detailsSystemIcons.get()),
+		LVSIL_SMALL);
+}
+
+int ShellBrowserImpl::GetEmbeddedFileIcon(const ItemInfo_t &item)
+{
+	if (!m_detailsIcons || WI_IsFlagSet(item.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY))
+	{
+		return I_IMAGENONE;
+	}
+
+	static constexpr std::pair<const wchar_t *, int> resources[] = {
+		{ L".htk", IDI_FILE_HTK }, { L".hls", IDI_FILE_HLS }, { L".amv", IDI_FILE_AMV },
+		{ L".pbu", IDI_FILE_PBU }, { L".ufw", IDI_FILE_UFW }, { L".lsz", IDI_FILE_LSZ },
+		{ L".rls", IDI_FILE_RLS }, { L".prs", IDI_FILE_PRS }, { L".sst", IDI_FILE_SST },
+		{ L".col", IDI_FILE_COL }, { L".tsa", IDI_FILE_TSA }, { L".tsaa", IDI_FILE_TSAA }
+	};
+
+	const auto *extension = PathFindExtension(item.parsingName.c_str());
+	if (!*extension)
+	{
+		return I_IMAGENONE;
+	}
+
+	for (const auto &[suffix, resourceId] : resources)
+	{
+		if (CompareStringOrdinal(extension, -1, suffix, -1, TRUE) != CSTR_EQUAL)
 		{
 			continue;
 		}
 
-		if (!normalized.empty())
+		if (auto it = m_embeddedFileIconIndices.find(resourceId); it != m_embeddedFileIconIndices.end())
 		{
-			normalized += L';';
+			return it->second;
 		}
 
-		if (pattern.front() == L'.')
+		int width = 0;
+		int height = 0;
+		ImageList_GetIconSize(m_detailsIcons.get(), &width, &height);
+		wil::unique_hicon icon(reinterpret_cast<HICON>(LoadImage(GetModuleHandle(nullptr),
+			MAKEINTRESOURCE(resourceId), IMAGE_ICON, width, height, LR_DEFAULTCOLOR)));
+		if (!icon)
 		{
-			normalized += L'*';
-		}
-		else if (pattern.find_first_of(L"*?") == std::wstring::npos)
-		{
-			normalized += L"*.";
+			break;
 		}
 
-		normalized += pattern;
+		const int index = ImageList_AddIcon(m_detailsIcons.get(), icon.get());
+		if (index >= 0)
+		{
+			m_embeddedFileIconIndices.emplace(resourceId, index);
+			return index;
+		}
+
+		break;
 	}
 
-	if (m_asyncIconPatterns == normalized)
-	{
-		return;
-	}
-
-	m_asyncIconPatterns = std::move(normalized);
-	if (m_folderVisited && m_folderSettings.viewMode == ViewMode::Details)
-	{
-		std::optional<ScopedRedrawDisabler> redrawDisabler;
-		if (IsWindowVisible(m_listView))
-		{
-			redrawDisabler.emplace(m_listView);
-		}
-
-		m_directoryState.m_iconStopSource = std::make_unique<ScopedStopSource>();
-		m_directoryState.deferredDetailsIcons.clear();
-		ListView_SetItemState(m_listView, -1, 0, LVIS_OVERLAYMASK);
-		InvalidateAllItemImages();
-		redrawDisabler.reset();
-		InvalidateRect(m_listView, nullptr, TRUE);
-	}
+	return I_IMAGENONE;
 }
 
-bool ShellBrowserImpl::ShouldLoadIconAsync(const ItemInfo_t &item) const
+int ShellBrowserImpl::GetDetailsShellIcon(int systemIndex, int overlayIndex)
 {
-	if (m_asyncIconPatterns.empty() || item.parsingName.empty()
-		|| WI_IsFlagSet(item.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY)
-		|| PathMatchSpecEx(PathFindFileName(item.parsingName.c_str()),
-			m_asyncIconPatterns.c_str(), PMSF_MULTIPLE) != S_OK)
+	if (!m_detailsIcons)
 	{
-		return false;
+		return systemIndex;
 	}
 
-	if (CompareStringOrdinal(PathFindExtension(item.parsingName.c_str()), -1, L".lnk", -1, TRUE)
-		== CSTR_EQUAL)
+	const auto key = std::pair{ systemIndex, overlayIndex };
+	if (auto it = m_detailsShellIconIndices.find(key); it != m_detailsShellIconIndices.end())
 	{
-		PidlAbsolute target;
-		SFGAOF attributes = SFGAO_FOLDER;
-		return SUCCEEDED(MaybeGetLinkTarget(item.pidlComplete.Raw(), target)) && target.HasValue()
-			&& SUCCEEDED(GetItemAttributes(target.Raw(), &attributes))
-			&& WI_IsFlagClear(attributes, SFGAO_FOLDER);
+		return it->second;
 	}
 
-	return true;
+	wil::unique_hicon icon;
+	if (FAILED(m_detailsSystemIcons->GetIcon(systemIndex, ILD_NORMAL | INDEXTOOVERLAYMASK(overlayIndex),
+			&icon))
+		&& FAILED(m_detailsSystemIcons->GetIcon(systemIndex, ILD_NORMAL, &icon)))
+	{
+		return I_IMAGENONE;
+	}
+
+	const int index = ImageList_AddIcon(m_detailsIcons.get(), icon.get());
+	if (index >= 0)
+	{
+		m_detailsShellIconIndices.emplace(key, index);
+		return index;
+	}
+
+	return I_IMAGENONE;
 }
 
 concurrencpp::null_result ShellBrowserImpl::RetrieveIcon(WeakPtr<ShellBrowserImpl> weakSelf,
-	PidlAbsolute pidl, int internalIndex, std::optional<std::wstring> detailsFilePath)
+	PidlAbsolute pidl, int internalIndex)
 {
 	auto *runtime = weakSelf->m_appServices->GetRuntime();
 	auto iconFetcher = weakSelf->m_appServices->GetIconFetcher();
 	auto stopToken = weakSelf->m_directoryState.m_iconStopSource->GetToken();
 
-	auto iconInfo = co_await iconFetcher->GetIconIndexAsync(pidl.Raw(), stopToken, detailsFilePath);
-
+	auto iconInfo = co_await iconFetcher->GetIconIndexAsync(pidl.Raw(), stopToken);
 	if (!iconInfo)
 	{
 		co_return;
@@ -788,43 +810,7 @@ concurrencpp::null_result ShellBrowserImpl::RetrieveIcon(WeakPtr<ShellBrowserImp
 		co_return;
 	}
 
-	if (detailsFilePath)
-	{
-		auto item = weakSelf->m_itemInfoMap.find(internalIndex);
-
-		if (weakSelf->m_folderSettings.viewMode != ViewMode::Details
-			|| item == weakSelf->m_itemInfoMap.end() || item->second.parsingName != *detailsFilePath
-			|| !weakSelf->m_directoryState.deferredDetailsIcons.erase(internalIndex))
-		{
-			co_return;
-		}
-	}
-
 	weakSelf->ProcessIconResult(internalIndex, iconInfo->iconIndex, iconInfo->overlayIndex);
-}
-
-void ShellBrowserImpl::RestoreDeferredDetailsIcons()
-{
-	auto &deferredIcons = m_directoryState.deferredDetailsIcons;
-
-	if (!deferredIcons.empty() && !IsThumbnailsViewMode(m_folderSettings.viewMode))
-	{
-		int numItems = ListView_GetItemCount(m_listView);
-
-		for (int i = 0; i < numItems; i++)
-		{
-			if (deferredIcons.contains(GetItemInternalIndex(i)))
-			{
-				LVITEM item = {};
-				item.mask = LVIF_IMAGE;
-				item.iItem = i;
-				item.iImage = I_IMAGECALLBACK;
-				ListView_SetItem(m_listView, &item);
-			}
-		}
-	}
-
-	deferredIcons.clear();
 }
 
 void ShellBrowserImpl::ProcessIconResult(int internalIndex, int iconIndex, int overlayIndex)

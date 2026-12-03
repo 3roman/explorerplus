@@ -12,6 +12,7 @@
 #include "../Helper/WindowSubclass.h"
 #include "../Helper/ShellHelper.h"
 #include <Shlwapi.h>
+#include <filesystem>
 
 AddressBarView::AddressBarView(ViewBase *parent, const Config *config) :
 	ViewBase(CreateAddressBar(parent)),
@@ -117,14 +118,22 @@ LRESULT AddressBarView::BreadcrumbSubclass(HWND hwnd, UINT msg, WPARAM wParam, L
 			{
 				if (PtInRect(&item.arrowRect, point))
 				{
-					ShowChildrenMenu(item.pidl, item.arrowRect);
+					auto pidl = item.ResolvePidl();
+					if (pidl.HasValue())
+					{
+						ShowChildrenMenu(pidl, item.arrowRect);
+					}
 					return 0;
 				}
 				if (PtInRect(&item.rect, point))
 				{
 					if (m_delegate)
 					{
-						m_delegate->OnBreadcrumbSelected(item.pidl.Raw());
+						auto pidl = item.ResolvePidl();
+						if (pidl.HasValue())
+						{
+							m_delegate->OnBreadcrumbSelected(pidl.Raw());
+						}
 					}
 					return 0;
 				}
@@ -179,6 +188,11 @@ void AddressBarView::LayoutBreadcrumb()
 	RECT rect;
 	GetWindowRect(GetEditControl(), &rect);
 	MapWindowPoints(HWND_DESKTOP, GetHWND(), reinterpret_cast<POINT *>(&rect), 2);
+	if (!m_breadcrumbItems.empty() && m_breadcrumbItems.front().iconIndex >= 0)
+	{
+		// Cover the combo box's current-folder icon while showing the root icon.
+		rect.left = std::min(rect.left, 2L);
+	}
 	SetWindowPos(m_breadcrumb, HWND_TOP, rect.left, rect.top, rect.right - rect.left,
 		rect.bottom - rect.top, SWP_NOACTIVATE);
 }
@@ -196,12 +210,21 @@ void AddressBarView::PaintBreadcrumb(HWND hwnd)
 
 	constexpr int padding = 4;
 	constexpr int separatorWidth = 12;
+	auto icons = reinterpret_cast<HIMAGELIST>(SendMessage(GetHWND(), CBEM_GETIMAGELIST, 0, 0));
+	int iconWidth = 0;
+	int iconHeight = 0;
+	if (icons)
+	{
+		ImageList_GetIconSize(icons, &iconWidth, &iconHeight);
+	}
+	const auto iconSpace = [iconWidth](const BreadcrumbItem &item)
+	{ return item.iconIndex >= 0 && iconWidth > 0 ? iconWidth + padding : 0; };
 	int totalWidth = padding;
 	for (const auto &item : m_breadcrumbItems)
 	{
 		RECT size = {};
-		DrawText(dc, item.name.c_str(), -1, &size, DT_SINGLELINE | DT_CALCRECT);
-		totalWidth += size.right + padding * 2 + separatorWidth;
+		DrawText(dc, item.name.c_str(), -1, &size, DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT);
+		totalWidth += size.right + iconSpace(item) + padding * 2 + separatorWidth;
 	}
 	int x = std::min(padding, static_cast<int>(bounds.right) - totalWidth);
 	HBRUSH hoverBrush = CreateSolidBrush(RGB(224, 238, 250));
@@ -209,13 +232,19 @@ void AddressBarView::PaintBreadcrumb(HWND hwnd)
 	{
 		auto &item = m_breadcrumbItems[i];
 		RECT size = {};
-		DrawText(dc, item.name.c_str(), -1, &size, DT_SINGLELINE | DT_CALCRECT);
-		item.rect = { x, bounds.top, x + size.right + padding * 2, bounds.bottom };
+		DrawText(dc, item.name.c_str(), -1, &size, DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT);
+		const int space = iconSpace(item);
+		item.rect = { x, bounds.top, x + size.right + space + padding * 2, bounds.bottom };
 		if (m_hoverIndex == static_cast<int>(i) && !m_hoverArrow)
 		{
 			FillRect(dc, &item.rect, hoverBrush);
 		}
-		RECT textRect = { x + padding, bounds.top, item.rect.right - padding, bounds.bottom };
+		if (space > 0)
+		{
+			ImageList_Draw(icons, item.iconIndex, dc, x + padding,
+				bounds.top + (GetRectHeight(&bounds) - iconHeight) / 2, ILD_TRANSPARENT);
+		}
+		RECT textRect = { x + padding + space, bounds.top, item.rect.right - padding, bounds.bottom };
 		DrawText(dc, item.name.c_str(), -1, &textRect,
 			DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 		x = item.rect.right;
@@ -379,19 +408,104 @@ void AddressBarView::UpdateTextAndIcon(const std::optional<std::wstring> &option
 
 void AddressBarView::UpdateBreadcrumbs(const PidlAbsolute &pidl)
 {
-	std::vector<PidlAbsolute> path;
-	auto current = pidl;
-	path.push_back(current);
-	while (current.RemoveLastItem())
-	{
-		path.push_back(current);
-	}
 	m_breadcrumbItems.clear();
-	for (auto it = path.rbegin(); it != path.rend(); ++it)
+	m_hoverIndex = -1;
+	if (!BuildFilesystemBreadcrumbs(pidl))
 	{
-		m_breadcrumbItems.push_back({ *it, GetDisplayNameWithFallback(it->Raw(), SHGDN_INFOLDER) });
+		std::vector<PidlAbsolute> path;
+		auto current = pidl;
+		path.push_back(current);
+		while (current.RemoveLastItem() && !ILIsEmpty(current.Raw()))
+		{
+			path.push_back(current);
+		}
+		for (auto it = path.rbegin(); it != path.rend(); ++it)
+		{
+			m_breadcrumbItems.push_back({ *it, GetDisplayNameWithFallback(it->Raw(), SHGDN_INFOLDER) });
+		}
 	}
+	LayoutBreadcrumb();
 	InvalidateRect(m_breadcrumb, nullptr, TRUE);
+}
+
+bool AddressBarView::BuildFilesystemBreadcrumbs(const PidlAbsolute &pidl)
+{
+	wil::unique_cotaskmem_string rawPath;
+	if (FAILED(SHGetNameFromIDList(pidl.Raw(), SIGDN_FILESYSPATH, &rawPath))
+		&& (FAILED(SHGetNameFromIDList(pidl.Raw(), SIGDN_DESKTOPABSOLUTEPARSING, &rawPath))
+			|| !PathIsUNC(rawPath.get())))
+	{
+		return false;
+	}
+
+	std::wstring pathText(rawPath.get());
+	if (pathText.starts_with(L"\\\\?\\UNC\\"))
+	{
+		pathText.replace(0, 8, L"\\\\");
+	}
+	else if (pathText.starts_with(L"\\\\?\\") && pathText.size() > 6 && pathText[5] == L':')
+	{
+		pathText.erase(0, 4);
+	}
+
+	std::filesystem::path directory(std::move(pathText));
+	directory.make_preferred();
+	const auto rootName = directory.root_name().native();
+	const bool isUnc = rootName.starts_with(L"\\\\");
+	if ((isUnc && (rootName == L"\\\\?" || rootName == L"\\\\."))
+		|| (!isUnc && (rootName.size() != 2 || rootName.back() != L':'
+			|| !directory.has_root_directory())))
+	{
+		return false;
+	}
+
+	auto path = directory.root_path();
+	const auto relative = directory.relative_path();
+	auto component = relative.begin();
+	if (isUnc && component != relative.end() && !component->empty())
+	{
+		// The server and share together are the navigable root of a UNC path.
+		path /= *component++;
+	}
+
+	auto label = path.native();
+	if (isUnc && label.back() == L'\\')
+	{
+		label.pop_back();
+	}
+	int iconIndex = I_IMAGENONE;
+	if (FAILED(GetDefaultIcon(isUnc || GetDriveType(path.c_str()) == DRIVE_REMOTE
+			? SIID_DRIVENET : SIID_DRIVEFIXED, iconIndex)))
+	{
+		iconIndex = I_IMAGENONE;
+	}
+	m_breadcrumbItems.push_back({ {}, std::move(label), path.native(), iconIndex });
+	for (; component != relative.end(); ++component)
+	{
+		if (!component->empty())
+		{
+			path /= *component;
+			m_breadcrumbItems.push_back({ {}, component->native(), path.native() });
+		}
+	}
+	m_breadcrumbItems.back().pidl = pidl;
+	return true;
+}
+
+PidlAbsolute AddressBarView::BreadcrumbItem::ResolvePidl() const
+{
+	if (pidl.HasValue())
+	{
+		return pidl;
+	}
+
+	// Resolve only when clicked, so building the bar doesn't probe every network ancestor.
+	unique_pidl_absolute resolved;
+	if (FAILED(SHParseDisplayName(path.c_str(), nullptr, wil::out_param(resolved), 0, nullptr)))
+	{
+		return {};
+	}
+	return PidlAbsolute(resolved.release(), Pidl::takeOwnership);
 }
 
 void AddressBarView::SetUserText(const std::wstring &text)
