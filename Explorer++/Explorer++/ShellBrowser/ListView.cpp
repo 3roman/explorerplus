@@ -16,6 +16,7 @@
 #include "MainResource.h"
 #include "NewMenuClient.h"
 #include "PopupMenuView.h"
+#include "RemarkStore.h"
 #include "ResourceHelper.h"
 #include "ResourceLoader.h"
 #include "RuntimeHelper.h"
@@ -35,6 +36,7 @@
 #include "../Helper/ScopedDropTargetRegistration.h"
 #include "../Helper/ShellHelper.h"
 #include "../Helper/WinRTBaseWrapper.h"
+#include "../Helper/WindowHelper.h"
 #include <boost/range/adaptor/transformed.hpp>
 #include <boost/range/iterator_range.hpp>
 #include <wil/common.h>
@@ -44,7 +46,8 @@
 #include <ranges>
 
 const std::vector<ColumnType> COMMON_REAL_FOLDER_COLUMNS = { ColumnType::Name, ColumnType::Type,
-	ColumnType::Size, ColumnType::DateModified, ColumnType::Authors, ColumnType::Title };
+	ColumnType::Size, ColumnType::DateModified, ColumnType::Remark, ColumnType::Authors,
+	ColumnType::Title };
 
 const std::vector<ColumnType> COMMON_CONTROL_PANEL_COLUMNS = { ColumnType::Name,
 	ColumnType::VirtualComments };
@@ -114,11 +117,19 @@ LRESULT ShellBrowserImpl::ListViewProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
 		break;
 
 	case WM_MOUSEWHEEL:
+		FinishRemarkEdit(true);
 		if (OnMouseWheel(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), GET_WHEEL_DELTA_WPARAM(wParam),
 				GET_KEYSTATE_WPARAM(wParam)))
 		{
 			return 0;
 		}
+		break;
+
+	case WM_HSCROLL:
+	case WM_VSCROLL:
+	case WM_MOUSEHWHEEL:
+	case WM_SIZE:
+		FinishRemarkEdit(true);
 		break;
 
 	case WM_CONTEXTMENU:
@@ -165,6 +176,7 @@ LRESULT ShellBrowserImpl::ListViewProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
 		break;
 
 	case WM_DESTROY:
+		FinishRemarkEdit(true);
 		m_dropTargetRegistration.reset();
 		break;
 	}
@@ -284,7 +296,7 @@ void ShellBrowserImpl::OnListViewDoubleClick(const NMITEMACTIVATE *eventInfo)
 	// appears that's not actually the case. From testing, iItem will be correctly populated even
 	// when the click/double-click takes place elsewhere in a row. Therefore, it should be ok to use
 	// that value in this function.
-	if (eventInfo->iItem == -1)
+	if (eventInfo->iItem == -1 || HitTestRemark(eventInfo->ptAction) != -1)
 	{
 		return;
 	}
@@ -306,6 +318,12 @@ void ShellBrowserImpl::OnListViewDoubleClick(const NMITEMACTIVATE *eventInfo)
 
 bool ShellBrowserImpl::OnListViewLeftButtonDoubleClick(const POINT *pt)
 {
+	if (int row = HitTestRemark(*pt); row != -1)
+	{
+		BeginRemarkEdit(row);
+		return true;
+	}
+
 	if (!m_config->goUpOnDoubleClick)
 	{
 		return false;
@@ -637,6 +655,14 @@ void ShellBrowserImpl::OnListViewGetDisplayInfo(LPARAM lParam)
 		auto columnType = GetColumnTypeByIndex(plvItem->iSubItem);
 		CHECK(columnType);
 
+		if (*columnType == ColumnType::Remark)
+		{
+			// Keep this a callback: remarks can arrive after the file list is already visible.
+			const auto &path = m_itemInfoMap.at(internalIndex).parsingName;
+			const auto &remark = m_appServices->GetRemarkStore()->Get(path);
+			StringCchCopy(plvItem->pszText, plvItem->cchTextMax, remark.c_str());
+			return;
+		}
 		QueueColumnTask(internalIndex, *columnType);
 	}
 
@@ -1749,12 +1775,31 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 	switch (listViewCustomDraw->nmcd.dwDrawStage)
 	{
 	case CDDS_PREPAINT:
+	{
+		m_remarkPaintColumn = -1;
+		if (m_folderSettings.viewMode == ViewMode::Details)
+		{
+			auto column = GetColumnIndexByType(ColumnType::Remark);
+			if (column && !IsHighContrastEnabled())
+			{
+				m_remarkPaintColumn = *column;
+				const auto background = ListView_GetBkColor(m_listView);
+				const int brightness = 299 * GetRValue(background) + 587 * GetGValue(background)
+					+ 114 * GetBValue(background);
+				m_remarkPaintColor = brightness < 128000 ? RGB(193, 155, 255) : RGB(146, 79, 247);
+			}
+		}
 		return CDRF_NOTIFYITEMDRAW;
+	}
 
 	case CDDS_ITEMPREPAINT:
 	{
 		const auto &itemInfo =
 			GetItemByIndex(static_cast<int>(listViewCustomDraw->nmcd.dwItemSpec));
+		const bool colorRemark = m_remarkPaintColumn >= 0
+			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState, CDIS_SELECTED | CDIS_DISABLED)
+			&& !m_appServices->GetRemarkStore()->Get(itemInfo.parsingName).empty();
+		const auto drawFlags = colorRemark ? CDRF_NOTIFYSUBITEMDRAW : CDRF_DODEFAULT;
 
 		for (const auto &colorRule : m_appServices->GetColorRuleModel()->GetItems())
 		{
@@ -1792,11 +1837,20 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 			if (matchedFileName && matchedAttributes)
 			{
 				listViewCustomDraw->clrText = colorRule->GetColor();
-				return CDRF_NEWFONT;
+				return drawFlags | CDRF_NEWFONT;
 			}
 		}
+		return drawFlags;
 	}
-	break;
+
+	case CDDS_ITEMPREPAINT | CDDS_SUBITEM:
+		if (listViewCustomDraw->iSubItem == m_remarkPaintColumn
+			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState, CDIS_SELECTED | CDIS_DISABLED))
+		{
+			listViewCustomDraw->clrText = m_remarkPaintColor;
+			return CDRF_NEWFONT;
+		}
+		break;
 	}
 
 	return CDRF_DODEFAULT;

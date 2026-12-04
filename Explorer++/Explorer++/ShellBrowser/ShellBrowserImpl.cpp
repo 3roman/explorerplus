@@ -5,6 +5,7 @@
 #include "stdafx.h"
 #include "ShellBrowserImpl.h"
 #include "AppServices.h"
+#include "RemarkStore.h"
 #include "BrowserView.h"
 #include "BrowserWindow.h"
 #include "ClipboardOperations.h"
@@ -116,6 +117,8 @@ ShellBrowserImpl::ShellBrowserImpl(const FolderSettings &folderSettings,
 								   : appServices->GetConfig()->globalFolderSettings.folderColumns)
 {
 	InitializeListView();
+	m_connections.push_back(m_appServices->GetRemarkStore()->changed.connect(
+		[this] { RefreshRemarkColumn(); }));
 
 	m_connections.push_back(m_appServices->GetNavigationEvents()->AddStartedObserver(
 		std::bind_front(&ShellBrowserImpl::OnNavigationStarted, this),
@@ -145,6 +148,7 @@ ShellBrowserImpl::ShellBrowserImpl(const FolderSettings &folderSettings,
 
 ShellBrowserImpl::~ShellBrowserImpl()
 {
+	FinishRemarkEdit(true);
 	m_destroyedSignal();
 
 	if (m_clipboardDataObject && m_clipboardStore->IsDataObjectCurrent(m_clipboardDataObject.get()))
@@ -280,6 +284,7 @@ void ShellBrowserImpl::SetViewMode(ViewMode viewMode)
 		return;
 	}
 
+	FinishRemarkEdit(true);
 	const bool detailsChanged = m_folderSettings.viewMode == ViewMode::Details
 		|| viewMode == ViewMode::Details;
 	if (detailsChanged)
@@ -874,7 +879,8 @@ void ShellBrowserImpl::VerifySortMode()
 
 	if (itr == columns->end())
 	{
-		m_folderSettings.sortMode = DetermineColumnSortMode(firstChecked.type);
+		m_folderSettings.sortMode =
+			DetermineColumnSortMode(firstChecked.type).value_or(SortMode::Name);
 	}
 
 	itr = std::find_if(columns->begin(), columns->end(), [this](const Column_t &column)
@@ -882,7 +888,8 @@ void ShellBrowserImpl::VerifySortMode()
 
 	if (itr == columns->end())
 	{
-		m_folderSettings.groupMode = DetermineColumnSortMode(firstChecked.type);
+		m_folderSettings.groupMode =
+			DetermineColumnSortMode(firstChecked.type).value_or(SortMode::Name);
 	}
 }
 
@@ -906,7 +913,10 @@ std::vector<SortMode> ShellBrowserImpl::GetAvailableSortModes() const
 	{
 		if (column.checked)
 		{
-			sortModes.push_back(DetermineColumnSortMode(column.type));
+			if (auto mode = DetermineColumnSortMode(column.type))
+			{
+				sortModes.push_back(*mode);
+			}
 		}
 	}
 

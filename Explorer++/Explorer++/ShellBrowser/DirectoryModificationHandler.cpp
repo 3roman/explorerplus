@@ -10,6 +10,7 @@
 #include "DirectoryWatcherFactory.h"
 #include "ItemData.h"
 #include "NavigateParams.h"
+#include "RemarkStore.h"
 #include "Runtime.h"
 #include "RuntimeHelper.h"
 #include "ShellBrowserEvents.h"
@@ -280,6 +281,19 @@ void ShellBrowserImpl::UpdateItem(PCIDLIST_ABSOLUTE pidl, PCIDLIST_ABSOLUTE upda
 		return;
 	}
 
+	const auto &oldItem = m_itemInfoMap.at(*internalIndex);
+	if (updatedPidl && oldItem.parsingName != itemInfo->parsingName)
+	{
+		if (m_remarkEditor && m_remarkPath == oldItem.parsingName)
+		{
+			FinishRemarkEdit(true);
+		}
+		auto *remarks = m_appServices->GetRemarkStore();
+		remarks->Rename(oldItem.parsingName, itemInfo->parsingName,
+			WI_IsFlagSet(oldItem.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY));
+		remarks->Save(m_appServices->GetAppController()->GetSaveLocation());
+	}
+
 	ULARGE_INTEGER oldFileSize = { { m_itemInfoMap[*internalIndex].wfd.nFileSizeLow,
 		m_itemInfoMap[*internalIndex].wfd.nFileSizeHigh } };
 	ULARGE_INTEGER newFileSize = { { itemInfo->wfd.nFileSizeLow, itemInfo->wfd.nFileSizeHigh } };
@@ -422,6 +436,9 @@ concurrencpp::null_result ShellBrowserImpl::OnCurrentDirectoryRenamed(
 		co_return;
 	}
 
+	std::wstring newPath;
+	GetDisplayName(fullPidlUpdated.Raw(), SHGDN_FORPARSING, newPath);
+
 	co_await ResumeOnUiThread(runtime);
 
 	if (!weakSelf)
@@ -429,6 +446,10 @@ concurrencpp::null_result ShellBrowserImpl::OnCurrentDirectoryRenamed(
 		// The folder has changed, or the tab has been closed.
 		co_return;
 	}
+
+	auto *remarks = weakSelf->m_appServices->GetRemarkStore();
+	remarks->Rename(weakSelf->m_directoryState.directory, std::move(newPath), true);
+	remarks->Save(weakSelf->m_appServices->GetAppController()->GetSaveLocation());
 
 	NavigateParams params =
 		NavigateParams::Normal(fullPidlUpdated.Raw(), HistoryEntryType::ReplaceCurrentEntry);

@@ -465,6 +465,16 @@ void AppServices::SetWindowThemeManager(WindowThemeManager *windowThemeManager)
 	Set(windowThemeManager);
 }
 
+RemarkStore *AppServices::GetRemarkStore()
+{
+	return Get<RemarkStore>();
+}
+
+void AppServices::SetRemarkStore(RemarkStore *remarkStore)
+{
+	Set(remarkStore);
+}
+
 void AppServices::CheckFullyInitialized() const
 {
 	std::apply([](const auto *...services) { CHECK((services && ...)); }, m_services);

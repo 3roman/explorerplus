@@ -360,12 +360,15 @@ void ShellBrowserImpl::SetActiveColumnSet()
 	}
 }
 
-SortMode ShellBrowserImpl::DetermineColumnSortMode(ColumnType columnType)
+std::optional<SortMode> ShellBrowserImpl::DetermineColumnSortMode(ColumnType columnType)
 {
 	switch (columnType)
 	{
 	case ColumnType::Name:
 		return SortMode::Name;
+
+	case ColumnType::Remark:
+		return std::nullopt;
 
 	case ColumnType::Type:
 		return SortMode::Type;
@@ -571,7 +574,12 @@ void ShellBrowserImpl::ColumnClicked(int iClickedColumn)
 		{
 			if (iCurrentColumn == iClickedColumn)
 			{
-				sortMode = DetermineColumnSortMode(itr->type);
+				auto clickedSortMode = DetermineColumnSortMode(itr->type);
+				if (!clickedSortMode)
+				{
+					return;
+				}
+				sortMode = *clickedSortMode;
 				columnType = itr->type;
 
 				if (m_previousSortColumn == columnType)
@@ -693,6 +701,7 @@ const std::vector<Column_t> &ShellBrowserImpl::GetCurrentColumnSet() const
 
 void ShellBrowserImpl::SetCurrentColumnSet(const std::vector<Column_t> &columns)
 {
+	FinishRemarkEdit(true);
 	bool sortFolder = false;
 	int columnIndex = 0;
 
@@ -706,7 +715,8 @@ void ShellBrowserImpl::SetCurrentColumnSet(const std::vector<Column_t> &columns)
 				[](const Column_t &currentColumn) { return currentColumn.checked; });
 			CHECK(firstChecked != columns.end());
 
-			m_folderSettings.sortMode = DetermineColumnSortMode(firstChecked->type);
+			m_folderSettings.sortMode =
+				DetermineColumnSortMode(firstChecked->type).value_or(SortMode::Name);
 			sortFolder = true;
 		}
 

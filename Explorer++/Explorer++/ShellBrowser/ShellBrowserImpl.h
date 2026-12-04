@@ -151,7 +151,8 @@ public:
 	/* Column support. */
 	const std::vector<Column_t> &GetCurrentColumnSet() const;
 	void SetCurrentColumnSet(const std::vector<Column_t> &columns);
-	static SortMode DetermineColumnSortMode(ColumnType columnType);
+	static std::optional<SortMode> DetermineColumnSortMode(ColumnType columnType);
+	static bool IsRemarkEditor(HWND window);
 
 	void SelectItems(const std::vector<PidlAbsolute> &pidls);
 	uint64_t GetTotalDirectorySize();
@@ -410,6 +411,12 @@ private:
 	/* Listview. */
 	void OnListViewClick(const NMITEMACTIVATE *eventInfo);
 	void OnListViewDoubleClick(const NMITEMACTIVATE *eventInfo);
+	int HitTestRemark(const POINT &point) const;
+	void BeginRemarkEdit(int row);
+	void FinishRemarkEdit(bool save);
+	void RefreshRemarkColumn();
+	static LRESULT CALLBACK RemarkEditorProc(HWND hwnd, UINT message, WPARAM wParam,
+		LPARAM lParam, UINT_PTR subclassId, DWORD_PTR data);
 	bool OnListViewLeftButtonDoubleClick(const POINT *pt);
 	void OnListViewMButtonDown(const POINT *pt);
 	void OnListViewMButtonUp(const POINT *pt, UINT keysDown);
@@ -692,6 +699,10 @@ private:
 	std::map<std::pair<int, int>, int> m_detailsShellIconIndices;
 
 	int m_middleButtonItem;
+	HWND m_remarkEditor = nullptr;
+	std::wstring m_remarkPath;
+	int m_remarkPaintColumn = -1;
+	COLORREF m_remarkPaintColor = 0;
 
 	// Shell window integration
 	winrt::com_ptr<IShellWindows> m_shellWindows;

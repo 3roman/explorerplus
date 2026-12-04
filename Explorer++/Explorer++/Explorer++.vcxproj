@@ -1144,6 +1144,8 @@
     <ClCompile Include="AddressBarView.cpp" />
     <ClCompile Include="App.cpp" />
     <ClCompile Include="AppServices.cpp" />
+    <ClCompile Include="RemarkStore.cpp" />
+    <ClCompile Include="ShellBrowser\RemarkCells.cpp" />
     <ClCompile Include="BaseDialog.cpp" />
     <ClCompile Include="Bookmarks\UI\BookmarkColumnModel.cpp" />
     <ClCompile Include="Bookmarks\UI\BookmarkListViewContextMenu.cpp" />
@@ -1484,6 +1486,7 @@
     <ClInclude Include="AppController.h" />
     <ClInclude Include="AppInfo.h" />
     <ClInclude Include="AppServices.h" />
+    <ClInclude Include="RemarkStore.h" />
     <ClInclude Include="AppStorage.h" />
     <ClInclude Include="BrowserView.h" />
     <ClInclude Include="CustomDropHelper.h" />

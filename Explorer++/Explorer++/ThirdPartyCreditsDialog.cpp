@@ -27,6 +27,9 @@ INT_PTR ThirdPartyCreditsDialog::OnInitDialog()
 	SendDlgItemMessage(m_hDlg, IDC_CREDITS, EM_SETEVENTMASK, 0, ENM_LINK);
 
 	std::wstring credits = m_resourceLoader->LoadString(IDS_THIRD_PARTY_CREDITS);
+	credits += L"\r\n\r\nDetails file icons: Icons8 (https://icons8.com/)\r\n"
+			   L"AMV equipment photo: HQHP "
+			   L"(https://www.hqhp-en.com/liquid-hydrogen-ambient-vaporizer-product/)";
 	SetDlgItemText(m_hDlg, IDC_CREDITS, credits.c_str());
 
 	CenterWindow(GetParent(m_hDlg), m_hDlg);

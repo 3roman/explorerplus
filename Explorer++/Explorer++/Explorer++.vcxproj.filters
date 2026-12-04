@@ -733,6 +733,12 @@
     <ClCompile Include="AppServices.cpp">
       <Filter>App</Filter>
     </ClCompile>
+    <ClCompile Include="RemarkStore.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="ShellBrowser\RemarkCells.cpp">
+      <Filter>ShellBrowser</Filter>
+    </ClCompile>
     <ClCompile Include="BrowserViewImpl.cpp">
       <Filter>Browser\UI\Views</Filter>
     </ClCompile>
@@ -1774,6 +1780,9 @@
       <Filter>App</Filter>
     </ClInclude>
     <ClInclude Include="AppServices.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="RemarkStore.h">
       <Filter>App</Filter>
     </ClInclude>
     <ClInclude Include="BrowserViewImpl.h">

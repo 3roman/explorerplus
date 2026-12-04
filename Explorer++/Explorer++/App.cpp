@@ -24,6 +24,7 @@
 #include "RegistryAppStorageFactory.h"
 #include "ResourceHelper.h"
 #include "SessionRestorer.h"
+#include "ShellBrowser/ShellBrowserImpl.h"
 #include "ShellWatcher.h"
 #include "TabStorage.h"
 #include "UIThreadExecutor.h"
@@ -125,6 +126,7 @@ int App::Run()
 		}
 	}
 
+	m_remarkStore.Save(m_saveLocation, true);
 	return static_cast<int>(msg.wParam);
 }
 
@@ -148,6 +150,7 @@ void App::SetUpSession()
 	SessionRestorer sessionRestorer(m_commandLineSettings, &m_config, &m_featureList,
 		m_browserWindowFactory.get(), &m_shellNameParser);
 	sessionRestorer.Restore(windows);
+	m_remarkStore.Start(m_saveLocation, Storage::GetConfigFilePath(), &m_runtime);
 }
 
 void App::LoadSettings(std::vector<WindowStorageData> &windows)
@@ -234,6 +237,7 @@ void App::SaveSettings()
 	appStorage->SaveFrequentLocations(&m_frequentLocationsModel);
 
 	appStorage->Commit();
+	m_remarkStore.Save(m_saveLocation);
 }
 
 void App::OnConfigLoaded()
@@ -278,6 +282,7 @@ void App::SetUpAppServices()
 	m_appServices.SetModelessDialogList(&m_modelessDialogList);
 	m_appServices.SetNavigationEvents(&m_navigationEvents);
 	m_appServices.SetPlatformContext(&m_platformContext);
+	m_appServices.SetRemarkStore(&m_remarkStore);
 	m_appServices.SetResourceLoader(m_resourceLoader.get());
 	m_appServices.SetRuntime(&m_runtime);
 	m_appServices.SetShellBrowserEvents(&m_shellBrowserEvents);
@@ -305,6 +310,11 @@ bool App::IsModelessDialogMessage(MSG *msg)
 
 bool App::MaybeTranslateAccelerator(MSG *msg)
 {
+	if (ShellBrowserImpl::IsRemarkEditor(msg->hwnd))
+	{
+		return false;
+	}
+
 	for (auto *browser : m_browserList.GetList())
 	{
 		if (IsChild(browser->GetView()->GetHWND(), msg->hwnd))
@@ -427,4 +437,5 @@ void App::NotifySessionEnding()
 	}
 
 	SaveSettings();
+	m_remarkStore.Save(m_saveLocation, true);
 }

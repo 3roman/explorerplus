@@ -8,6 +8,51 @@
 #include <wil/registry.h>
 #include <Shlwapi.h>
 
+namespace
+{
+
+void ClearPreviousSettings(HKEY key)
+{
+	// Remarks are written independently of the session settings.
+	for (DWORD index = 0;;)
+	{
+		wchar_t name[256];
+		DWORD length = static_cast<DWORD>(std::size(name));
+		if (RegEnumKeyEx(key, index, name, &length, nullptr, nullptr, nullptr, nullptr)
+			!= ERROR_SUCCESS)
+		{
+			break;
+		}
+		if (_wcsicmp(name, Storage::REGISTRY_REMARKS_KEY_NAME) == 0
+			|| SHDeleteKey(key, name) != ERROR_SUCCESS)
+		{
+			++index;
+		}
+	}
+
+	DWORD maxNameLength = 0;
+	if (RegQueryInfoKey(key, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+			&maxNameLength, nullptr, nullptr, nullptr) == ERROR_SUCCESS)
+	{
+		std::wstring name(static_cast<size_t>(maxNameLength) + 1, L'\0');
+		for (DWORD index = 0;;)
+		{
+			DWORD length = static_cast<DWORD>(name.size());
+			if (RegEnumValue(key, index, name.data(), &length, nullptr, nullptr, nullptr, nullptr)
+				!= ERROR_SUCCESS)
+			{
+				break;
+			}
+			if (RegDeleteValue(key, name.c_str()) != ERROR_SUCCESS)
+			{
+				++index;
+			}
+		}
+	}
+}
+
+}
+
 std::unique_ptr<RegistryAppStorage> RegistryAppStorageFactory::MaybeCreate(
 	const std::wstring &applicationKeyPath, Storage::OperationType operationType)
 {
@@ -19,13 +64,11 @@ std::unique_ptr<RegistryAppStorage> RegistryAppStorageFactory::MaybeCreate(
 	}
 	else
 	{
-		// Settings are going to be saved, so remove the existing application key first. It's
-		// important to do this to ensure that, when saving a list of items (e.g. a list of tabs or
-		// bookmarks), the existing items are removed before the updated list is stored. Otherwise,
-		// if the list shrinks, some of the previous items won't be removed.
-		SHDeleteKey(HKEY_CURRENT_USER, applicationKeyPath.c_str());
-
 		applicationKey = CreateKeyForSave(applicationKeyPath);
+		if (applicationKey)
+		{
+			ClearPreviousSettings(applicationKey.get());
+		}
 	}
 
 	if (!applicationKey)

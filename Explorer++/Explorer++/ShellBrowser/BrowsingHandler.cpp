@@ -437,6 +437,7 @@ HRESULT ShellBrowserImpl::ExtractFindDataUsingPropertyStore(IShellFolder *shellF
 void ShellBrowserImpl::OnNavigationWillCommit(const NavigationRequest *request)
 {
 	CHECK(request->GetShellBrowser() == this);
+	FinishRemarkEdit(true);
 
 	// The folder is going to change, so update the set of selected items before the current
 	// navigation entry changes.
