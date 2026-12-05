@@ -4,10 +4,12 @@
 
 #include "stdafx.h"
 #include "ShellBrowserImpl.h"
+#include "AppServices.h"
 #include "Config.h"
 #include "ItemData.h"
 #include "SortHelper.h"
 #include "SortModes.h"
+#include "TagStore.h"
 #include "ViewModes.h"
 #include <Shlwapi.h>
 #include <gdiplus.h>
@@ -64,6 +66,15 @@ int CALLBACK ShellBrowserImpl::Sort(int InternalIndex1, int InternalIndex2) cons
 	{
 		switch (m_folderSettings.sortMode)
 		{
+		case SortMode::Tags:
+		{
+			auto *tags = m_appServices->GetTagStore();
+			const auto &left = tags->GetText(m_itemInfoMap.at(InternalIndex1).parsingName);
+			const auto &right = tags->GetText(m_itemInfoMap.at(InternalIndex2).parsingName);
+			comparisonResult = StrCmpLogicalW(left.c_str(), right.c_str());
+			break;
+		}
+
 		case SortMode::Name:
 			comparisonResult =
 				SortByName(basicItemInfo1, basicItemInfo2, m_config->globalFolderSettings);

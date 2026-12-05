@@ -356,6 +356,7 @@ private:
 	static const UINT WM_APP_COLUMN_RESULT_READY = WM_APP + 150;
 	static const UINT WM_APP_THUMBNAIL_RESULT_READY = WM_APP + 151;
 	static const UINT WM_APP_INFO_TIP_READY = WM_APP + 152;
+	static const UINT WM_APP_TAGS_CHANGED = WM_APP + 153;
 
 	ShellBrowserImpl(const FolderSettings &folderSettings, const FolderColumns *initialColumns,
 		BrowserWindow *browser, AppServices *appServices, HINSTANCE resourceInstance);
@@ -411,7 +412,10 @@ private:
 	/* Listview. */
 	void OnListViewClick(const NMITEMACTIVATE *eventInfo);
 	void OnListViewDoubleClick(const NMITEMACTIVATE *eventInfo);
-	int HitTestRemark(const POINT &point) const;
+	int HitTestDetailsColumn(const POINT &point, ColumnType type) const;
+	void ShowTagsMenu(int row, POINT point);
+	void RefreshTags();
+	bool DrawTagCell(NMLVCUSTOMDRAW *draw);
 	void BeginRemarkEdit(int row);
 	void FinishRemarkEdit(bool save);
 	void RefreshRemarkColumn();
@@ -702,6 +706,7 @@ private:
 	HWND m_remarkEditor = nullptr;
 	std::wstring m_remarkPath;
 	int m_remarkPaintColumn = -1;
+	int m_tagsPaintColumn = -1;
 	COLORREF m_remarkPaintColor = 0;
 
 	// Shell window integration

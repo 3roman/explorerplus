@@ -1145,7 +1145,10 @@
     <ClCompile Include="App.cpp" />
     <ClCompile Include="AppServices.cpp" />
     <ClCompile Include="RemarkStore.cpp" />
+    <ClCompile Include="TagStore.cpp" />
+    <ClCompile Include="TagsOptionsPage.cpp" />
     <ClCompile Include="ShellBrowser\RemarkCells.cpp" />
+    <ClCompile Include="ShellBrowser\TagCells.cpp" />
     <ClCompile Include="BaseDialog.cpp" />
     <ClCompile Include="Bookmarks\UI\BookmarkColumnModel.cpp" />
     <ClCompile Include="Bookmarks\UI\BookmarkListViewContextMenu.cpp" />
@@ -1487,6 +1490,8 @@
     <ClInclude Include="AppInfo.h" />
     <ClInclude Include="AppServices.h" />
     <ClInclude Include="RemarkStore.h" />
+    <ClInclude Include="TagStore.h" />
+    <ClInclude Include="TagsOptionsPage.h" />
     <ClInclude Include="AppStorage.h" />
     <ClInclude Include="BrowserView.h" />
     <ClInclude Include="CustomDropHelper.h" />

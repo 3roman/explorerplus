@@ -17,6 +17,9 @@ std::wstring GetColumnName(const ResourceLoader *resourceLoader, ColumnType colu
 	case ColumnType::Remark:
 		return L"Remark";
 
+	case ColumnType::Tags:
+		return L"Tags";
+
 	case ColumnType::Name:
 		stringId = IDS_COLUMN_NAME_NAME;
 		break;
@@ -282,6 +285,9 @@ std::wstring GetColumnDescription(const ResourceLoader *resourceLoader, ColumnTy
 	{
 	case ColumnType::Remark:
 		return L"A note saved by Explorer++ for the selected file or folder.";
+
+	case ColumnType::Tags:
+		return L"Color categories assigned in Explorer++.";
 
 	case ColumnType::Name:
 		stringId = IDS_COLUMN_DESCRIPTION_NAME;

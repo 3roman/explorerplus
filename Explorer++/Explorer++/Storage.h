@@ -19,6 +19,7 @@ enum class OperationType
 inline const wchar_t REGISTRY_APPLICATION_KEY_PATH[] = L"Software\\Explorer++";
 inline const wchar_t REGISTRY_SETTINGS_KEY_NAME[] = L"Settings";
 inline const wchar_t REGISTRY_REMARKS_KEY_NAME[] = L"Remarks";
+inline const wchar_t REGISTRY_TAGS_KEY_NAME[] = L"Tags";
 
 // The name of the config file that settings are stored in (ignored if
 // CONFIG_FILE_ENV_VAR_NAME is set).

@@ -6,6 +6,7 @@
 #include "ShellBrowserImpl.h"
 #include "AppServices.h"
 #include "RemarkStore.h"
+#include "TagStore.h"
 #include "BrowserView.h"
 #include "BrowserWindow.h"
 #include "ClipboardOperations.h"
@@ -119,6 +120,8 @@ ShellBrowserImpl::ShellBrowserImpl(const FolderSettings &folderSettings,
 	InitializeListView();
 	m_connections.push_back(m_appServices->GetRemarkStore()->changed.connect(
 		[this] { RefreshRemarkColumn(); }));
+	m_connections.push_back(m_appServices->GetTagStore()->changed.connect(
+		[this] { PostMessage(m_listView, WM_APP_TAGS_CHANGED, 0, 0); }));
 
 	m_connections.push_back(m_appServices->GetNavigationEvents()->AddStartedObserver(
 		std::bind_front(&ShellBrowserImpl::OnNavigationStarted, this),

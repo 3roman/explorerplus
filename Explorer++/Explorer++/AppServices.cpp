@@ -475,6 +475,16 @@ void AppServices::SetRemarkStore(RemarkStore *remarkStore)
 	Set(remarkStore);
 }
 
+TagStore *AppServices::GetTagStore()
+{
+	return Get<TagStore>();
+}
+
+void AppServices::SetTagStore(TagStore *tagStore)
+{
+	Set(tagStore);
+}
+
 void AppServices::CheckFullyInitialized() const
 {
 	std::apply([](const auto *...services) { CHECK((services && ...)); }, m_services);

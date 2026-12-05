@@ -16,6 +16,7 @@
 #include "ResourceLoader.h"
 #include "StartupOptionsPage.h"
 #include "TabsOptionsPage.h"
+#include "TagsOptionsPage.h"
 #include "WindowOptionsPage.h"
 #include "../Helper/DpiCompatibility.h"
 #include "../Helper/ScopedRedrawDisabler.h"
@@ -26,21 +27,22 @@
 
 OptionsDialog *OptionsDialog::Create(const ResourceLoader *resourceLoader, HWND parent,
 	AppController *appController, Config *config, DarkModeManager *darkModeManager,
-	WindowThemeManager *windowThemeManager, TabList *tabList)
+	WindowThemeManager *windowThemeManager, TabList *tabList, TagStore *tags)
 {
 	return new OptionsDialog(resourceLoader, parent, appController, config, darkModeManager,
-		windowThemeManager, tabList);
+		windowThemeManager, tabList, tags);
 }
 
 OptionsDialog::OptionsDialog(const ResourceLoader *resourceLoader, HWND parent,
 	AppController *appController, Config *config, DarkModeManager *darkModeManager,
-	WindowThemeManager *windowThemeManager, TabList *tabList) :
+	WindowThemeManager *windowThemeManager, TabList *tabList, TagStore *tags) :
 	BaseDialog(resourceLoader, IDD_OPTIONS, parent, DialogSizingType::Both, Icon::Options),
 	m_appController(appController),
 	m_config(config),
 	m_darkModeManager(darkModeManager),
 	m_windowThemeManager(windowThemeManager),
-	m_tabList(tabList)
+	m_tabList(tabList),
+	m_tags(tags)
 {
 }
 
@@ -141,6 +143,8 @@ void OptionsDialog::AddPages()
 		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd));
 	AddPage(std::make_unique<FilesFoldersOptionsPage>(m_hDlg, m_resourceLoader, m_tabList, m_config,
 		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd));
+	AddPage(std::make_unique<TagsOptionsPage>(m_hDlg, m_resourceLoader, m_config,
+		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd, m_tags, m_appController));
 	AddPage(std::make_unique<WindowOptionsPage>(m_hDlg, m_resourceLoader, m_config,
 		std::bind(&OptionsDialog::OnSettingChanged, this), m_tipWnd));
 	AddPage(std::make_unique<TabsOptionsPage>(m_hDlg, m_resourceLoader, m_config,

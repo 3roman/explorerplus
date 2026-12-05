@@ -4,6 +4,8 @@
 
 #include "stdafx.h"
 #include "ShellBrowserImpl.h"
+#include "AppServices.h"
+#include "TagStore.h"
 #include "ColumnDataRetrieval.h"
 #include "Config.h"
 #include "ItemData.h"
@@ -150,6 +152,17 @@ int ShellBrowserImpl::DetermineItemGroup(int iItemInternal)
 
 	switch (m_folderSettings.groupMode)
 	{
+	case SortMode::Tags:
+	{
+		const auto &text =
+			m_appServices->GetTagStore()->GetText(m_itemInfoMap.at(iItemInternal).parsingName);
+		if (!text.empty())
+		{
+			groupInfo = GroupInfo(text);
+		}
+		break;
+	}
+
 	case SortMode::Name:
 		groupInfo = DetermineItemNameGroup(basicItemInfo);
 		break;

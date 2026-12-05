@@ -28,6 +28,7 @@
 #include "ProcessManager.h"
 #include "Runtime.h"
 #include "RemarkStore.h"
+#include "TagStore.h"
 #include "ShellBrowser/NavigationEvents.h"
 #include "ShellBrowser/ShellBrowserEvents.h"
 #include "ShellIconLoaderImpl.h"
@@ -97,6 +98,7 @@ private:
 	PlatformContextImpl m_platformContext;
 	Runtime m_runtime;
 	RemarkStore m_remarkStore;
+	TagStore m_tagStore;
 	EventWindow m_eventWindow;
 	ClipboardWatcherImpl m_clipboardWatcher;
 	FeatureList m_featureList;

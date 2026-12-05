@@ -24,6 +24,7 @@ void ClearPreviousSettings(HKEY key)
 			break;
 		}
 		if (_wcsicmp(name, Storage::REGISTRY_REMARKS_KEY_NAME) == 0
+			|| _wcsicmp(name, Storage::REGISTRY_TAGS_KEY_NAME) == 0
 			|| SHDeleteKey(key, name) != ERROR_SUCCESS)
 		{
 			++index;

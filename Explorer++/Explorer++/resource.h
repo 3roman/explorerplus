@@ -1047,3 +1047,12 @@
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif
+// File tag management.
+#define IDD_OPTIONS_TAGS                1700
+#define IDC_TAGS_LIST                   1701
+#define IDC_TAGS_NAME                   1702
+#define IDC_TAGS_COLOR                  1703
+#define IDC_TAGS_ADD                    1704
+#define IDC_TAGS_REMOVE                 1705
+#define IDS_OPTIONS_TAGS_TITLE          9000
+#define IDS_SORTBY_TAGS                  9001

@@ -127,6 +127,7 @@ int App::Run()
 	}
 
 	m_remarkStore.Save(m_saveLocation, true);
+	m_tagStore.Save(m_saveLocation, true);
 	return static_cast<int>(msg.wParam);
 }
 
@@ -151,6 +152,7 @@ void App::SetUpSession()
 		m_browserWindowFactory.get(), &m_shellNameParser);
 	sessionRestorer.Restore(windows);
 	m_remarkStore.Start(m_saveLocation, Storage::GetConfigFilePath(), &m_runtime);
+	m_tagStore.Start(m_saveLocation, Storage::GetConfigFilePath(), &m_runtime);
 }
 
 void App::LoadSettings(std::vector<WindowStorageData> &windows)
@@ -238,6 +240,7 @@ void App::SaveSettings()
 
 	appStorage->Commit();
 	m_remarkStore.Save(m_saveLocation);
+	m_tagStore.Save(m_saveLocation);
 }
 
 void App::OnConfigLoaded()
@@ -283,6 +286,7 @@ void App::SetUpAppServices()
 	m_appServices.SetNavigationEvents(&m_navigationEvents);
 	m_appServices.SetPlatformContext(&m_platformContext);
 	m_appServices.SetRemarkStore(&m_remarkStore);
+	m_appServices.SetTagStore(&m_tagStore);
 	m_appServices.SetResourceLoader(m_resourceLoader.get());
 	m_appServices.SetRuntime(&m_runtime);
 	m_appServices.SetShellBrowserEvents(&m_shellBrowserEvents);
@@ -438,4 +442,5 @@ void App::NotifySessionEnding()
 
 	SaveSettings();
 	m_remarkStore.Save(m_saveLocation, true);
+	m_tagStore.Save(m_saveLocation, true);
 }

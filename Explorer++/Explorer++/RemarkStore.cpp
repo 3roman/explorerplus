@@ -19,13 +19,14 @@ namespace
 constexpr DWORD MAX_STORE_SIZE = 16 * 1024 * 1024;
 constexpr wchar_t RECORDS_VALUE[] = L"Records";
 
-std::wstring RegistryPath()
+std::wstring RegistryPath(const std::wstring &registryKey)
 {
 	return std::wstring(Storage::REGISTRY_APPLICATION_KEY_PATH) + L"\\"
-		+ Storage::REGISTRY_REMARKS_KEY_NAME;
+		+ registryKey;
 }
 
-std::optional<std::string> ReadData(SaveLocation location, const std::wstring &path)
+std::optional<std::string> ReadData(SaveLocation location, const std::wstring &path,
+	const std::wstring &registryKey)
 {
 	if (location == SaveLocation::ConfigFile)
 	{
@@ -50,7 +51,7 @@ std::optional<std::string> ReadData(SaveLocation location, const std::wstring &p
 		return data;
 	}
 
-	const auto key = RegistryPath();
+	const auto key = RegistryPath(registryKey);
 	DWORD size = 0;
 	auto result = RegGetValue(HKEY_CURRENT_USER, key.c_str(), RECORDS_VALUE, RRF_RT_REG_BINARY,
 		nullptr, nullptr, &size);
@@ -74,7 +75,8 @@ std::optional<std::string> ReadData(SaveLocation location, const std::wstring &p
 	return data;
 }
 
-bool WriteData(SaveLocation location, const std::wstring &path, const std::string &data)
+bool WriteData(SaveLocation location, const std::wstring &path, const std::wstring &registryKey,
+	const std::string &data)
 {
 	if (data.size() > MAX_STORE_SIZE)
 	{
@@ -97,7 +99,7 @@ bool WriteData(SaveLocation location, const std::wstring &path, const std::strin
 	}
 
 	wil::unique_hkey key;
-	if (FAILED(wil::reg::create_unique_key_nothrow(HKEY_CURRENT_USER, RegistryPath().c_str(), key,
+	if (FAILED(wil::reg::create_unique_key_nothrow(HKEY_CURRENT_USER, RegistryPath(registryKey).c_str(), key,
 			wil::reg::key_access::readwrite)))
 	{
 		return false;
@@ -108,13 +110,20 @@ bool WriteData(SaveLocation location, const std::wstring &path, const std::strin
 
 }
 
+RemarkStore::RemarkStore(std::wstring registryKey, std::wstring fileExtension) :
+	m_registryKey(std::move(registryKey)),
+	m_fileExtension(std::move(fileExtension))
+{
+}
+
 void RemarkStore::Start(SaveLocation location, std::wstring configPath, const Runtime *runtime)
 {
 	m_persistedLocation = location;
 	std::filesystem::path path(std::move(configPath));
-	path.replace_extension(L".remarks.json");
+	path.replace_extension(m_fileExtension);
 	m_path = path.wstring();
-	m_load = std::async(std::launch::async, &RemarkStore::LoadRecords, location, m_path);
+	m_load = std::async(std::launch::async, &RemarkStore::LoadRecords, location, m_path,
+		m_registryKey);
 	m_loadTimer = runtime->GetTimerQueue()->make_timer(50ms, 50ms, runtime->GetUiThreadExecutor(),
 		[this] { PollLoad(false); });
 }
@@ -201,9 +210,9 @@ bool RemarkStore::ApplyRename(const RenameRequest &request)
 }
 
 std::optional<RemarkStore::Records> RemarkStore::LoadRecords(SaveLocation location,
-	const std::wstring &path)
+	const std::wstring &path, const std::wstring &registryKey)
 {
-	auto data = ReadData(location, path);
+	auto data = ReadData(location, path, registryKey);
 	if (!data)
 	{
 		return std::nullopt;
@@ -235,14 +244,15 @@ std::optional<RemarkStore::Records> RemarkStore::LoadRecords(SaveLocation locati
 }
 
 bool RemarkStore::SaveRecords(SaveLocation location, const std::wstring &path,
-	const Records &records)
+	const std::wstring &registryKey, const Records &records)
 {
 	auto json = nlohmann::json::object();
 	for (const auto &[key, text] : records)
 	{
 		json[wstrToUtf8Str(key)] = wstrToUtf8Str(text);
 	}
-	return WriteData(location, path, json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
+	return WriteData(location, path, registryKey,
+		json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
 }
 
 void RemarkStore::PollLoad(bool wait)
@@ -297,7 +307,8 @@ void RemarkStore::Save(SaveLocation location, bool wait)
 
 	m_pendingRevision = m_revision;
 	m_pendingLocation = location;
-	m_save = std::async(std::launch::async, &RemarkStore::SaveRecords, location, m_path, m_records);
+	m_save = std::async(std::launch::async, &RemarkStore::SaveRecords, location, m_path,
+		m_registryKey, m_records);
 	if (wait)
 	{
 		PollSave();

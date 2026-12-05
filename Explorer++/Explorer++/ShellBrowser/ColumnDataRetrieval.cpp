@@ -32,6 +32,7 @@ std::wstring GetColumnText(ColumnType columnType, const BasicItemInfo_t &basicIt
 		return GetNameColumnText(basicItemInfo, globalFolderSettings);
 
 	case ColumnType::Remark:
+	case ColumnType::Tags:
 		return {};
 
 	case ColumnType::Type:

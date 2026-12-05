@@ -16,6 +16,7 @@ class DarkModeManager;
 class OptionsPage;
 class ResourceLoader;
 class TabList;
+class TagStore;
 class WindowSubclass;
 class WindowThemeManager;
 
@@ -24,7 +25,7 @@ class OptionsDialog : public BaseDialog
 public:
 	static OptionsDialog *Create(const ResourceLoader *resourceLoader, HWND parent,
 		AppController *appController, Config *config, DarkModeManager *darkModeManager,
-		WindowThemeManager *windowThemeManager, TabList *tabList);
+		WindowThemeManager *windowThemeManager, TabList *tabList, TagStore *tags);
 
 private:
 	// The amount of horizontal spacing between the navigation controls on the left side of the
@@ -33,7 +34,7 @@ private:
 
 	OptionsDialog(const ResourceLoader *resourceLoader, HWND parent, AppController *appController,
 		Config *config, DarkModeManager *darkModeManager, WindowThemeManager *windowThemeManager,
-		TabList *tabList);
+		TabList *tabList, TagStore *tags);
 	~OptionsDialog() = default;
 
 	INT_PTR OnInitDialog() override;
@@ -70,6 +71,7 @@ private:
 	DarkModeManager *const m_darkModeManager;
 	WindowThemeManager *const m_windowThemeManager;
 	TabList *const m_tabList;
+	TagStore *const m_tags;
 
 	std::vector<std::unique_ptr<WindowSubclass>> m_windowSubclasses;
 

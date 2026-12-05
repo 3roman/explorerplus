@@ -736,7 +736,16 @@
     <ClCompile Include="RemarkStore.cpp">
       <Filter>App</Filter>
     </ClCompile>
+    <ClCompile Include="TagStore.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="TagsOptionsPage.cpp">
+      <Filter>Dialogs\Options</Filter>
+    </ClCompile>
     <ClCompile Include="ShellBrowser\RemarkCells.cpp">
+      <Filter>ShellBrowser</Filter>
+    </ClCompile>
+    <ClCompile Include="ShellBrowser\TagCells.cpp">
       <Filter>ShellBrowser</Filter>
     </ClCompile>
     <ClCompile Include="BrowserViewImpl.cpp">
@@ -1784,6 +1793,12 @@
     </ClInclude>
     <ClInclude Include="RemarkStore.h">
       <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="TagStore.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="TagsOptionsPage.h">
+      <Filter>Dialogs\Options</Filter>
     </ClInclude>
     <ClInclude Include="BrowserViewImpl.h">
       <Filter>Browser\UI\Views</Filter>

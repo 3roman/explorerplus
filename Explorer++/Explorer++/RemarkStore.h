@@ -20,6 +20,8 @@ class RemarkStore
 public:
 	static constexpr int MAX_LENGTH = 4096;
 
+	explicit RemarkStore(std::wstring registryKey = L"Remarks",
+		std::wstring fileExtension = L".remarks.json");
 	void Start(SaveLocation location, std::wstring configPath, const Runtime *runtime);
 	bool IsReady() const;
 	const std::wstring &Get(const std::wstring &path) const;
@@ -38,13 +40,17 @@ private:
 		bool directory;
 	};
 
-	static std::optional<Records> LoadRecords(SaveLocation location, const std::wstring &path);
-	static bool SaveRecords(SaveLocation location, const std::wstring &path, const Records &records);
+	static std::optional<Records> LoadRecords(SaveLocation location, const std::wstring &path,
+		const std::wstring &registryKey);
+	static bool SaveRecords(SaveLocation location, const std::wstring &path,
+		const std::wstring &registryKey, const Records &records);
 	void PollLoad(bool wait);
 	void PollSave();
 	bool ApplyRename(const RenameRequest &request);
 
 	std::wstring m_path;
+	const std::wstring m_registryKey;
+	const std::wstring m_fileExtension;
 	Records m_records;
 	std::vector<RenameRequest> m_pendingRenames;
 	std::future<std::optional<Records>> m_load;

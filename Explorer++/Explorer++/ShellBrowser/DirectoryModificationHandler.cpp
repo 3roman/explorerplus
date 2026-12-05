@@ -11,6 +11,7 @@
 #include "ItemData.h"
 #include "NavigateParams.h"
 #include "RemarkStore.h"
+#include "TagStore.h"
 #include "Runtime.h"
 #include "RuntimeHelper.h"
 #include "ShellBrowserEvents.h"
@@ -292,6 +293,10 @@ void ShellBrowserImpl::UpdateItem(PCIDLIST_ABSOLUTE pidl, PCIDLIST_ABSOLUTE upda
 		remarks->Rename(oldItem.parsingName, itemInfo->parsingName,
 			WI_IsFlagSet(oldItem.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY));
 		remarks->Save(m_appServices->GetAppController()->GetSaveLocation());
+		auto *tags = m_appServices->GetTagStore();
+		tags->Rename(oldItem.parsingName, itemInfo->parsingName,
+			WI_IsFlagSet(oldItem.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY));
+		tags->Save(m_appServices->GetAppController()->GetSaveLocation());
 	}
 
 	ULARGE_INTEGER oldFileSize = { { m_itemInfoMap[*internalIndex].wfd.nFileSizeLow,
@@ -448,8 +453,11 @@ concurrencpp::null_result ShellBrowserImpl::OnCurrentDirectoryRenamed(
 	}
 
 	auto *remarks = weakSelf->m_appServices->GetRemarkStore();
-	remarks->Rename(weakSelf->m_directoryState.directory, std::move(newPath), true);
+	remarks->Rename(weakSelf->m_directoryState.directory, newPath, true);
 	remarks->Save(weakSelf->m_appServices->GetAppController()->GetSaveLocation());
+	auto *tags = weakSelf->m_appServices->GetTagStore();
+	tags->Rename(weakSelf->m_directoryState.directory, newPath, true);
+	tags->Save(weakSelf->m_appServices->GetAppController()->GetSaveLocation());
 
 	NavigateParams params =
 		NavigateParams::Normal(fullPidlUpdated.Raw(), HistoryEntryType::ReplaceCurrentEntry);

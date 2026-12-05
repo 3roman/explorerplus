@@ -17,6 +17,7 @@
 #include "NewMenuClient.h"
 #include "PopupMenuView.h"
 #include "RemarkStore.h"
+#include "TagStore.h"
 #include "ResourceHelper.h"
 #include "ResourceLoader.h"
 #include "RuntimeHelper.h"
@@ -46,8 +47,8 @@
 #include <ranges>
 
 const std::vector<ColumnType> COMMON_REAL_FOLDER_COLUMNS = { ColumnType::Name, ColumnType::Type,
-	ColumnType::Size, ColumnType::DateModified, ColumnType::Remark, ColumnType::Authors,
-	ColumnType::Title };
+	ColumnType::Size, ColumnType::DateModified, ColumnType::Remark, ColumnType::Tags,
+	ColumnType::Authors, ColumnType::Title };
 
 const std::vector<ColumnType> COMMON_CONTROL_PANEL_COLUMNS = { ColumnType::Name,
 	ColumnType::VirtualComments };
@@ -175,6 +176,10 @@ LRESULT ShellBrowserImpl::ListViewProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
 		ProcessInfoTipResult(static_cast<int>(wParam));
 		break;
 
+	case WM_APP_TAGS_CHANGED:
+		RefreshTags();
+		break;
+
 	case WM_DESTROY:
 		FinishRemarkEdit(true);
 		m_dropTargetRegistration.reset();
@@ -296,7 +301,9 @@ void ShellBrowserImpl::OnListViewDoubleClick(const NMITEMACTIVATE *eventInfo)
 	// appears that's not actually the case. From testing, iItem will be correctly populated even
 	// when the click/double-click takes place elsewhere in a row. Therefore, it should be ok to use
 	// that value in this function.
-	if (eventInfo->iItem == -1 || HitTestRemark(eventInfo->ptAction) != -1)
+	if (eventInfo->iItem == -1
+		|| HitTestDetailsColumn(eventInfo->ptAction, ColumnType::Remark) != -1
+		|| HitTestDetailsColumn(eventInfo->ptAction, ColumnType::Tags) != -1)
 	{
 		return;
 	}
@@ -318,7 +325,12 @@ void ShellBrowserImpl::OnListViewDoubleClick(const NMITEMACTIVATE *eventInfo)
 
 bool ShellBrowserImpl::OnListViewLeftButtonDoubleClick(const POINT *pt)
 {
-	if (int row = HitTestRemark(*pt); row != -1)
+	if (int row = HitTestDetailsColumn(*pt, ColumnType::Tags); row != -1)
+	{
+		ShowTagsMenu(row, *pt);
+		return true;
+	}
+	if (int row = HitTestDetailsColumn(*pt, ColumnType::Remark); row != -1)
 	{
 		BeginRemarkEdit(row);
 		return true;
@@ -655,12 +667,14 @@ void ShellBrowserImpl::OnListViewGetDisplayInfo(LPARAM lParam)
 		auto columnType = GetColumnTypeByIndex(plvItem->iSubItem);
 		CHECK(columnType);
 
-		if (*columnType == ColumnType::Remark)
+		if (*columnType == ColumnType::Remark || *columnType == ColumnType::Tags)
 		{
 			// Keep this a callback: remarks can arrive after the file list is already visible.
 			const auto &path = m_itemInfoMap.at(internalIndex).parsingName;
-			const auto &remark = m_appServices->GetRemarkStore()->Get(path);
-			StringCchCopy(plvItem->pszText, plvItem->cchTextMax, remark.c_str());
+			const auto &text = *columnType == ColumnType::Remark
+				? m_appServices->GetRemarkStore()->Get(path)
+				: m_appServices->GetTagStore()->GetText(path);
+			StringCchCopy(plvItem->pszText, plvItem->cchTextMax, text.c_str());
 			return;
 		}
 		QueueColumnTask(internalIndex, *columnType);
@@ -1777,10 +1791,12 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 	case CDDS_PREPAINT:
 	{
 		m_remarkPaintColumn = -1;
-		if (m_folderSettings.viewMode == ViewMode::Details)
+		m_tagsPaintColumn = -1;
+		if (m_folderSettings.viewMode == ViewMode::Details && !IsHighContrastEnabled())
 		{
 			auto column = GetColumnIndexByType(ColumnType::Remark);
-			if (column && !IsHighContrastEnabled())
+			m_tagsPaintColumn = GetColumnIndexByType(ColumnType::Tags).value_or(-1);
+			if (column)
 			{
 				m_remarkPaintColumn = *column;
 				const auto background = ListView_GetBkColor(m_listView);
@@ -1799,7 +1815,12 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 		const bool colorRemark = m_remarkPaintColumn >= 0
 			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState, CDIS_SELECTED | CDIS_DISABLED)
 			&& !m_appServices->GetRemarkStore()->Get(itemInfo.parsingName).empty();
-		const auto drawFlags = colorRemark ? CDRF_NOTIFYSUBITEMDRAW : CDRF_DODEFAULT;
+		const bool drawTags = m_tagsPaintColumn > 0
+			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState,
+				CDIS_SELECTED | CDIS_DISABLED | CDIS_HOT)
+			&& !m_appServices->GetTagStore()->GetTags(itemInfo.parsingName).empty();
+		const auto drawFlags = (colorRemark ? CDRF_NOTIFYSUBITEMDRAW : 0)
+			| (drawTags ? CDRF_NOTIFYPOSTPAINT : 0);
 
 		for (const auto &colorRule : m_appServices->GetColorRuleModel()->GetItems())
 		{
@@ -1849,6 +1870,15 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 		{
 			listViewCustomDraw->clrText = m_remarkPaintColor;
 			return CDRF_NEWFONT;
+		}
+		break;
+
+	case CDDS_ITEMPOSTPAINT:
+		if (m_tagsPaintColumn > 0
+			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState,
+				CDIS_SELECTED | CDIS_DISABLED | CDIS_HOT))
+		{
+			DrawTagCell(listViewCustomDraw);
 		}
 		break;
 	}

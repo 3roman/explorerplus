@@ -18,13 +18,13 @@ bool ShellBrowserImpl::IsRemarkEditor(HWND window)
 	return GetProp(window, REMARK_EDITOR_PROPERTY) != nullptr;
 }
 
-int ShellBrowserImpl::HitTestRemark(const POINT &point) const
+int ShellBrowserImpl::HitTestDetailsColumn(const POINT &point, ColumnType type) const
 {
 	if (m_folderSettings.viewMode != ViewMode::Details)
 	{
 		return -1;
 	}
-	auto column = GetColumnIndexByType(ColumnType::Remark);
+	auto column = GetColumnIndexByType(type);
 	if (!column)
 	{
 		return -1;

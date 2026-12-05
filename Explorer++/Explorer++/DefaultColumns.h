@@ -14,6 +14,7 @@ static const Column_t REAL_FOLDER_DEFAULT_COLUMNS[] = {
 	{ ColumnType::Size, TRUE, DEFAULT_COLUMN_WIDTH },
 	{ ColumnType::DateModified, TRUE, DEFAULT_COLUMN_WIDTH },
 	{ ColumnType::Remark, TRUE, 220 },
+	{ ColumnType::Tags, TRUE, 160 },
 	{ ColumnType::Attributes, FALSE, DEFAULT_COLUMN_WIDTH },
 	{ ColumnType::RealSize, FALSE, DEFAULT_COLUMN_WIDTH },
 	{ ColumnType::ShortName, FALSE, DEFAULT_COLUMN_WIDTH },

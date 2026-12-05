@@ -370,6 +370,9 @@ std::optional<SortMode> ShellBrowserImpl::DetermineColumnSortMode(ColumnType col
 	case ColumnType::Remark:
 		return std::nullopt;
 
+	case ColumnType::Tags:
+		return SortMode::Tags;
+
 	case ColumnType::Type:
 		return SortMode::Type;
 

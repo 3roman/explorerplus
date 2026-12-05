@@ -27,6 +27,7 @@ class ModelessDialogList;
 class NavigationEvents;
 class PlatformContext;
 class RemarkStore;
+class TagStore;
 class ResourceLoader;
 class Runtime;
 class ShellBrowserEvents;
@@ -158,6 +159,8 @@ public:
 
 	RemarkStore *GetRemarkStore();
 	void SetRemarkStore(RemarkStore *remarkStore);
+	TagStore *GetTagStore();
+	void SetTagStore(TagStore *tagStore);
 
 	ResourceLoader *GetResourceLoader();
 	const ResourceLoader *GetResourceLoader() const;
@@ -212,7 +215,7 @@ private:
 		ColorRuleModel *, const CommandLine::Settings *, Config *, DarkModeManager *,
 		DirectoryWatcherFactory *, DriveModel *, FeatureList *, FileActionHandler *,
 		FrequentLocationsModel *, HistoryModel *, IconFetcher *, ModelessDialogList *,
-		NavigationEvents *, PlatformContext *, RemarkStore *, ResourceLoader *, Runtime *,
+		NavigationEvents *, PlatformContext *, RemarkStore *, TagStore *, ResourceLoader *, Runtime *,
 		ShellBrowserEvents *,
 		ShellIconLoader *, TabEvents *, TabList *, TabRestorer *, ThemeManager *,
 		WindowThemeManager *>

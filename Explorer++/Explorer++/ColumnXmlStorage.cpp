@@ -30,6 +30,7 @@ const boost::bimap<ColumnType, std::wstring> COLUMN_TYPE_NAME_MAPPINGS =
 	MakeBimap<ColumnType, std::wstring>({
 		{ ColumnType::Name, L"Name" },
 		{ ColumnType::Remark, L"Remark" },
+		{ ColumnType::Tags, L"Tags" },
 		{ ColumnType::Type, L"Type" },
 		{ ColumnType::Size, L"Size" },
 		{ ColumnType::DateModified, L"DateModified" },

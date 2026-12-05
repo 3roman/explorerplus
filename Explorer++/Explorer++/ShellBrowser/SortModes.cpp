@@ -10,6 +10,9 @@ UINT GetSortModeMenuStringId(SortMode sortMode)
 {
 	switch (sortMode)
 	{
+	case SortMode::Tags:
+		return IDS_SORTBY_TAGS;
+
 	case SortMode::Name:
 		return IDS_SORTBY_NAME;
 
@@ -204,6 +207,9 @@ std::optional<UINT> MaybeGetSortModeMenuHelpStringId(SortMode sortMode)
 {
 	switch (sortMode)
 	{
+	case SortMode::Tags:
+		return std::nullopt;
+
 	case SortMode::Name:
 		return IDS_SORTBY_NAME_HELP_TEXT;
 

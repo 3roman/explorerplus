@@ -92,7 +92,8 @@ enum class ColumnType
 	/* Printer columns. */
 	PrinterModel = 64,
 
-	Remark = 65
+	Remark = 65,
+	Tags = 66
 };
 
 struct Column_t
