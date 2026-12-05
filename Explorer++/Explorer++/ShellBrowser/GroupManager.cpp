@@ -154,11 +154,14 @@ int ShellBrowserImpl::DetermineItemGroup(int iItemInternal)
 	{
 	case SortMode::Tags:
 	{
-		const auto &text =
-			m_appServices->GetTagStore()->GetText(m_itemInfoMap.at(iItemInternal).parsingName);
-		if (!text.empty())
+		if (m_showFileMetadata)
 		{
-			groupInfo = GroupInfo(text);
+			const auto &text =
+				m_appServices->GetTagStore()->GetText(m_itemInfoMap.at(iItemInternal).parsingName);
+			if (!text.empty())
+			{
+				groupInfo = GroupInfo(text);
+			}
 		}
 		break;
 	}

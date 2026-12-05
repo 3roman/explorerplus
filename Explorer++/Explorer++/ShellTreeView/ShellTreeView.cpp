@@ -64,18 +64,38 @@
 
 namespace
 {
-struct ComputerFolder
+bool FolderPathsEqual(const wchar_t *first, const wchar_t *second)
 {
-	unique_pidl_absolute pidl;
-	std::wstring path;
-	wil::unique_cotaskmem_string windowsPath;
-	wil::unique_cotaskmem_string defaultPath;
-	std::optional<int> customIcon;
-	bool shown = false;
-};
+	return CompareStringOrdinal(first, -1, second, -1, TRUE) == CSTR_EQUAL;
+}
 
-std::filesystem::path GetOneDriveRoot()
+bool IsPathWithin(const std::filesystem::path &path, const std::filesystem::path &parent)
 {
+	auto part = path.begin();
+	for (const auto &parentPart : parent)
+	{
+		if (part == path.end() || !FolderPathsEqual(part->c_str(), parentPart.c_str()))
+		{
+			return false;
+		}
+		++part;
+	}
+	return true;
+}
+
+bool IsLocalPath(const std::filesystem::path &path)
+{
+	if (!path.is_absolute() || path.native().starts_with(L"\\\\"))
+	{
+		return false;
+	}
+	const auto driveType = GetDriveType(path.root_path().c_str());
+	return driveType != DRIVE_UNKNOWN && driveType != DRIVE_NO_ROOT_DIR && driveType != DRIVE_REMOTE;
+}
+
+std::vector<std::filesystem::path> GetOneDriveRoots()
+{
+	std::vector<std::filesystem::path> roots;
 	for (const auto *name : { L"OneDriveCommercial", L"OneDrive", L"OneDriveConsumer" })
 	{
 		auto value = GetExpandedEnvironmentVariable(name);
@@ -84,73 +104,59 @@ std::filesystem::path GetOneDriveRoot()
 			continue;
 		}
 
-		std::filesystem::path path(*value);
-		std::error_code error;
-		if (path.is_absolute() && std::filesystem::is_directory(path, error))
+		auto path = std::filesystem::path(*value).lexically_normal();
+		if (!path.has_filename())
 		{
-			return path.has_filename() ? path : path.parent_path();
+			path = path.parent_path();
+		}
+		std::error_code error;
+		if (path.is_absolute() && std::filesystem::is_directory(path, error)
+			&& std::ranges::none_of(roots, [&](const auto &root)
+				{ return FolderPathsEqual(root.c_str(), path.c_str()); }))
+		{
+			roots.push_back(std::move(path));
 		}
 	}
-
-	wil::unique_cotaskmem_string path;
-	if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_SkyDrive, KF_FLAG_DEFAULT, nullptr, &path))
-		&& path)
-	{
-		return path.get();
-	}
-
-	return {};
+	return roots;
 }
 
-bool FolderPathsEqual(const wchar_t *first, const wchar_t *second)
+std::vector<unique_pidl_absolute> GetLocalComputerFolders(
+	const std::vector<std::filesystem::path> &oneDriveRoots)
 {
-	return first && second && CompareStringOrdinal(first, -1, second, -1, TRUE) == CSTR_EQUAL;
-}
-
-std::vector<ComputerFolder> GetComputerFolders(const std::filesystem::path &oneDriveRoot)
-{
-	const struct
+	std::vector<unique_pidl_absolute> folders;
+	for (const auto *id : { &FOLDERID_Desktop, &FOLDERID_Documents, &FOLDERID_Downloads })
 	{
-		const KNOWNFOLDERID &id;
-		const wchar_t *name;
-	} locations[] = { { FOLDERID_Desktop, L"Desktop" }, { FOLDERID_Documents, L"Documents" },
-		{ FOLDERID_Downloads, L"Downloads" } };
-
-	std::vector<ComputerFolder> folders;
-
-	for (const auto &location : locations)
-	{
-		ComputerFolder folder;
-		SHGetKnownFolderPath(location.id, KF_FLAG_DONT_VERIFY, nullptr, &folder.windowsPath);
-
-		if (!oneDriveRoot.empty())
+		for (DWORD mode : { DWORD{ 0 }, DWORD{ KF_FLAG_DEFAULT_PATH } })
 		{
-			auto path = oneDriveRoot / location.name;
-			std::error_code error;
-
-			if (std::filesystem::is_directory(path, error)
-				&& SUCCEEDED(SHParseDisplayName(path.c_str(), nullptr,
-					wil::out_param(folder.pidl), 0, nullptr)))
+			wil::unique_cotaskmem_string knownPath;
+			if (FAILED(SHGetKnownFolderPath(*id, mode | KF_FLAG_DONT_VERIFY, nullptr, &knownPath))
+				|| !knownPath)
 			{
-				folder.path = path.native();
+				continue;
+			}
+
+			auto path = std::filesystem::path(knownPath.get()).lexically_normal();
+			std::error_code error;
+			if (!IsLocalPath(path) || std::ranges::any_of(oneDriveRoots,
+					[&](const auto &root) { return IsPathWithin(path, root); })
+				|| !std::filesystem::is_directory(path, error))
+			{
+				continue;
+			}
+
+			unique_pidl_absolute pidl;
+			if (SUCCEEDED(SHParseDisplayName(path.c_str(), nullptr, wil::out_param(pidl), 0, nullptr)))
+			{
+				const bool duplicate = std::ranges::any_of(folders,
+					[&](const auto &folder) { return !!ArePidlsEquivalent(folder.get(), pidl.get()); });
+				if (!duplicate)
+				{
+					folders.push_back(std::move(pidl));
+				}
+				break;
 			}
 		}
-
-		if (!folder.pidl && folder.windowsPath
-			&& SUCCEEDED(SHParseDisplayName(folder.windowsPath.get(), nullptr,
-				wil::out_param(folder.pidl), 0, nullptr)))
-		{
-			folder.path = folder.windowsPath.get();
-		}
-
-		if (folder.pidl)
-		{
-			SHGetKnownFolderPath(location.id, KF_FLAG_DEFAULT_PATH | KF_FLAG_DONT_VERIFY, nullptr,
-				&folder.defaultPath);
-			folders.push_back(std::move(folder));
-		}
 	}
-
 	return folders;
 }
 
@@ -462,10 +468,13 @@ void ShellTreeView::AddRootItems()
 {
 	RebuildBookmarks();
 
+	AddOneDriveRootItems();
 	AddShellNamespaceRootItem();
 
 	// This will ensure that the treeview always has a selected item.
+	m_rebuildingBookmarks = true;
 	TreeView_SelectItem(m_hTreeView, TreeView_GetRoot(m_hTreeView));
+	m_rebuildingBookmarks = false;
 }
 
 bool ShellTreeView::IsBookmarkItem(HTREEITEM item) const
@@ -662,6 +671,33 @@ void ShellTreeView::RestoreChildExpansions(HTREEITEM parent, int nodeId)
 			&& std::ranges::find(folders, childKey) != folders.end())
 		{
 			TreeView_Expand(m_hTreeView, child, TVE_EXPAND);
+		}
+	}
+}
+
+void ShellTreeView::AddOneDriveRootItems()
+{
+	m_oneDriveRoots = GetOneDriveRoots();
+	auto insertAfter = m_bookmarksRootItem ? m_bookmarksRootItem : TVI_FIRST;
+	for (const auto &path : m_oneDriveRoots)
+	{
+		unique_pidl_absolute pidl;
+		if (FAILED(SHParseDisplayName(path.c_str(), nullptr, wil::out_param(pidl), 0, nullptr)))
+		{
+			continue;
+		}
+		auto item = AddItem(nullptr, pidl.get(), insertAfter, false,
+			GetOneDriveTreeIcon(pidl.get()));
+		if (!item)
+		{
+			continue;
+		}
+		insertAfter = item;
+		const auto key = GetExpansionKey(item);
+		if (std::ranges::find(m_config->expandedTreeFolders, key)
+			!= m_config->expandedTreeFolders.end())
+		{
+			TreeView_Expand(m_hTreeView, item, TVE_EXPAND);
 		}
 	}
 }
@@ -1361,68 +1397,38 @@ HRESULT ShellTreeView::ExpandDirectory(HTREEITEM hParent)
 			}
 		}
 
-		items.emplace_back(ILCombine(pidlDirectory.get(), pidlItem.get()));
-	}
-
-	std::vector<ComputerFolder> folders;
-	if (isComputerRoot)
-	{
-		auto oneDriveRoot = GetOneDriveRoot();
-		folders = GetComputerFolders(oneDriveRoot);
-		if (!oneDriveRoot.empty())
+		unique_pidl_absolute item(ILCombine(pidlDirectory.get(), pidlItem.get()));
+		if (!item)
 		{
-			ComputerFolder folder;
-			if (SUCCEEDED(SHParseDisplayName(oneDriveRoot.c_str(), nullptr,
-					wil::out_param(folder.pidl), 0, nullptr)))
+			continue;
+		}
+		if (isComputerRoot)
+		{
+			wil::unique_cotaskmem_string childPath;
+			if (FAILED(SHGetNameFromIDList(item.get(), SIGDN_FILESYSPATH, &childPath))
+				|| !childPath)
 			{
-				folder.path = oneDriveRoot.native();
-				folder.customIcon = GetOneDriveTreeIcon(folder.pidl.get());
-				folders.push_back(std::move(folder));
+				continue;
+			}
+			const std::filesystem::path path(childPath.get());
+			if (path != path.root_path() || !IsLocalPath(path))
+			{
+				continue;
 			}
 		}
+		items.push_back(std::move(item));
 	}
 
 	for (const auto &item : items)
 	{
-		if (folders.empty())
-		{
-			AddItem(hParent, item.get());
-			continue;
-		}
-
-		wil::unique_cotaskmem_string path;
-		SHGetNameFromIDList(item.get(), SIGDN_FILESYSPATH, &path);
-		auto preferred = std::ranges::find_if(folders,
-			[&](const auto &folder)
-			{
-				return path ? FolderPathsEqual(path.get(), folder.path.c_str())
-							: !!ArePidlsEquivalent(item.get(), folder.pidl.get());
-			});
-
-		if (preferred != folders.end())
-		{
-			if (!preferred->shown)
-			{
-				preferred->shown =
-					AddItem(hParent, item.get(), TVI_LAST, false, preferred->customIcon) != nullptr;
-			}
-		}
-		else if (std::ranges::none_of(folders,
-			[&](const auto &folder)
-			{
-				return FolderPathsEqual(path.get(), folder.windowsPath.get())
-					|| FolderPathsEqual(path.get(), folder.defaultPath.get());
-			}))
-		{
-			AddItem(hParent, item.get());
-		}
+		AddItem(hParent, item.get());
 	}
 
-	for (const auto &folder : folders)
+	if (isComputerRoot)
 	{
-		if (!folder.shown)
+		for (const auto &folder : GetLocalComputerFolders(m_oneDriveRoots))
 		{
-			AddItem(hParent, folder.pidl.get(), TVI_LAST, true, folder.customIcon);
+			AddItem(hParent, folder.get(), TVI_LAST, true);
 		}
 	}
 

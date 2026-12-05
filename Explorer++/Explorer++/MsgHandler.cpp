@@ -273,6 +273,11 @@ void Explorerplusplus::UpdateLayout()
 		return;
 	}
 
+	LayoutControls();
+}
+
+void Explorerplusplus::LayoutControls()
+{
 #ifndef NDEBUG
 	// When updating the size of a control below (e.g. the main rebar control), it's possible that
 	// another layout may be requested. That layout, however, shouldn't occur in the middle of an
@@ -549,7 +554,8 @@ bool Explorerplusplus::OnActivate(int activationState, bool minimized)
 	// This may be called while the window is being constructed, before it has been added to the
 	// browser list. In that case, the window won't be visible and there's no need to try and set it
 	// as the active browser.
-	if (IsWindowVisible(m_hwnd) && activationState != WA_INACTIVE && !minimized)
+	if (GetLifecycleState() == LifecycleState::Main && IsWindowVisible(m_hwnd)
+		&& activationState != WA_INACTIVE && !minimized)
 	{
 		m_browserList->SetLastActive(this);
 	}

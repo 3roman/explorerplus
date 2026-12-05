@@ -53,6 +53,11 @@ void ShellBrowserImpl::ShowTagsMenu(int row, POINT point)
 
 void ShellBrowserImpl::RefreshTags()
 {
+	if (!m_showFileMetadata)
+	{
+		return;
+	}
+
 	if (m_folderSettings.showInGroups && m_folderSettings.groupMode == SortMode::Tags)
 	{
 		MoveItemsIntoGroups();

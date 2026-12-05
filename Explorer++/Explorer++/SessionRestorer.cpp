@@ -63,11 +63,6 @@ std::vector<WindowStorageData> SessionRestorer::GetWindowsToRestore(
 		newWindowData.selectedTab = 0;
 	}
 
-	if (m_config->startupMode == StartupMode::PreviousTabs)
-	{
-		windowsToRestore = sessionWindows;
-	}
-
 	if (windowsToRestore.empty())
 	{
 		windowsToRestore = { newWindowData };
@@ -80,11 +75,6 @@ void SessionRestorer::AddStartupModeTabs(WindowStorageData &targetWindow) const
 {
 	switch (m_config->startupMode)
 	{
-	case StartupMode::PreviousTabs:
-		// Nothing needs to be done here. The tabs from the previous session are already available
-		// above.
-		break;
-
 	case StartupMode::CustomFolders:
 		for (const auto &startupFolder : m_config->startupFolders)
 		{
@@ -163,17 +153,6 @@ void SessionRestorer::AddCommandLineTabs(WindowStorageData &targetWindow) const
 		return;
 	}
 
-	// When one or more tabs are specified on the command line:
-	//
-	// - The tabs are added to the restored tabs when using StartupMode::PreviousTabs.
-	// - The tabs replace the startup tabs otherwise.
-	if (m_config->startupMode != StartupMode::PreviousTabs)
-	{
-		targetWindow.tabs.clear();
-		targetWindow.selectedTab = 0;
-	}
-
-	targetWindow.tabs.insert(targetWindow.tabs.end(),
-		std::make_move_iterator(commandLineTabs.begin()),
-		std::make_move_iterator(commandLineTabs.end()));
+	targetWindow.tabs = std::move(commandLineTabs);
+	targetWindow.selectedTab = 0;
 }

@@ -86,9 +86,22 @@ Explorerplusplus::Explorerplusplus(const WindowStorageData &storageData, AppServ
 	}
 
 	ShowWindow(m_hwnd, ShowStateToNativeShowState(showState));
+	LayoutControls();
 	UpdateWindow(m_hwnd);
 
+	CreateInitialTabs(storageData);
+	SetFocus(m_hActiveListView);
+	SetLifecycleState(LifecycleState::Main);
+	UpdateLayout();
 	m_browserList->AddBrowser(this);
+
+	m_appServices->GetRuntime()->GetUiThreadExecutor()->post([self = m_weakPtrFactory.GetWeakPtr()]
+	{
+		if (self && self->GetLifecycleState() == LifecycleState::Main)
+		{
+			self->CreateFolderTreeIfVisible();
+		}
+	});
 }
 
 Explorerplusplus::~Explorerplusplus() = default;
@@ -120,22 +133,6 @@ void Explorerplusplus::Initialize(const WindowStorageData &storageData)
 	InitializeTabObservers();
 	InitializeTabs();
 	CreateFolderControls();
-
-	/* All child windows MUST be resized before
-	any listview changes take place. If auto arrange
-	is turned off in the listview, when it is
-	initially sized, all current items will lock
-	to the current width. The only was to unlock
-	them from this width is to turn auto arrange back on.
-	Therefore, the listview MUST be set to the correct
-	size initially. */
-	UpdateLayout();
-
-	CreateInitialTabs(storageData);
-
-	SetFocus(m_hActiveListView);
-
-	SetLifecycleState(LifecycleState::Main);
 }
 
 void Explorerplusplus::InitializeMainMenu()
@@ -284,7 +281,6 @@ void Explorerplusplus::CreateFolderControls()
 
 	m_foldersPane = std::make_unique<FoldersPane>(foldersPaneView, m_config, this,
 		m_acceleratorManager, m_resourceLoader);
-	CreateFolderTreeIfVisible();
 }
 
 void Explorerplusplus::CreateFolderTreeIfVisible()
@@ -330,12 +326,8 @@ WindowStorageData Explorerplusplus::GetStorageData() const
 	BOOL res = GetWindowPlacement(m_hwnd, &placement);
 	CHECK(res);
 
-	const auto *tabBar = GetActivePane()->GetTabBar();
-
 	return { .bounds = placement.rcNormalPosition,
 		.showState = NativeShowStateToShowState(placement.showCmd),
-		.tabs = tabBar->GetStorageData(),
-		.selectedTab = tabBar->GetSelectedTabIndex(),
 		.mainRebarInfo = m_view.GetMainRebarView()->GetStorageData(),
 		.mainToolbarLayout = m_mainToolbar->GetLayoutForStorage(),
 		.treeViewWidth = m_treeViewWidth,

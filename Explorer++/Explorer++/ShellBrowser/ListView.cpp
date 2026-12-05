@@ -670,15 +670,23 @@ void ShellBrowserImpl::OnListViewGetDisplayInfo(LPARAM lParam)
 
 		if (*columnType == ColumnType::Remark || *columnType == ColumnType::Tags)
 		{
-			// Keep this a callback: remarks can arrive after the file list is already visible.
-			const auto &path = m_itemInfoMap.at(internalIndex).parsingName;
-			const auto &text = *columnType == ColumnType::Remark
-				? m_appServices->GetRemarkStore()->Get(path)
-				: m_appServices->GetTagStore()->GetText(path);
-			StringCchCopy(plvItem->pszText, plvItem->cchTextMax, text.c_str());
-			return;
+			if (m_showFileMetadata)
+			{
+				const auto &path = m_itemInfoMap.at(internalIndex).parsingName;
+				const auto &text = *columnType == ColumnType::Remark
+					? m_appServices->GetRemarkStore()->Get(path)
+					: m_appServices->GetTagStore()->GetText(path);
+				StringCchCopy(plvItem->pszText, plvItem->cchTextMax, text.c_str());
+			}
+			else
+			{
+				StringCchCopy(plvItem->pszText, plvItem->cchTextMax, L"");
+			}
 		}
-		QueueColumnTask(internalIndex, *columnType);
+		else
+		{
+			QueueColumnTask(internalIndex, *columnType);
+		}
 	}
 
 	if ((plvItem->mask & LVIF_IMAGE) == LVIF_IMAGE)
@@ -1810,7 +1818,7 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 	{
 		const int row = static_cast<int>(listViewCustomDraw->nmcd.dwItemSpec);
 		const auto &itemInfo = GetItemByIndex(row);
-		const bool customDetailsText = m_detailsColorEnabled
+		const bool customDetailsText = m_showFileMetadata && m_detailsColorEnabled
 			&& !ListView_GetItemState(m_listView, row, LVIS_SELECTED);
 		if (customDetailsText)
 		{

@@ -74,9 +74,25 @@ std::optional<SHSTOCKICONID> Application::GetStockIcon() const
 
 void Application::SetStockIcon(std::optional<SHSTOCKICONID> stockIcon)
 {
-	if (stockIcon != m_stockIcon)
+	if (stockIcon != m_stockIcon || m_iconResource)
 	{
 		m_stockIcon = stockIcon;
+		m_iconResource.reset();
+		m_updatedSignal(this);
+	}
+}
+
+const std::optional<Application::IconResource> &Application::GetIconResource() const
+{
+	return m_iconResource;
+}
+
+void Application::SetIconResource(IconResource resource)
+{
+	if (m_iconResource != resource)
+	{
+		m_stockIcon.reset();
+		m_iconResource = std::move(resource);
 		m_updatedSignal(this);
 	}
 }

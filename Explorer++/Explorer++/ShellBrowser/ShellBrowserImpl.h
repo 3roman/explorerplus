@@ -677,6 +677,9 @@ private:
 	std::wstring m_remarkPath;
 	int m_remarkPaintColumn = -1;
 	int m_tagsPaintColumn = -1;
+	bool m_showFileMetadata = true;
+	size_t m_fileMetadataGeneration = 0;
+	concurrencpp::timer m_fileMetadataTimer;
 	COLORREF m_rowRulePaintColor = 0;
 	bool m_detailsColorEnabled = false;
 

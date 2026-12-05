@@ -26,7 +26,6 @@ enum class InfoTipType
 // These values are used when loading and saving data and shouldn't be changed.
 enum class StartupMode
 {
-	PreviousTabs = 1,
 	DefaultFolder = 2,
 	CustomFolders = 3
 };
@@ -74,7 +73,7 @@ struct Config
 	ValueWrapper<std::optional<CustomFont>> mainFont;
 
 	// Startup
-	StartupMode startupMode = StartupMode::PreviousTabs;
+	StartupMode startupMode = StartupMode::DefaultFolder;
 	std::vector<std::wstring> startupFolders; // Only relevant for StartupMode::CustomFolders.
 
 	// Main window

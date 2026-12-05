@@ -31,6 +31,7 @@ private:
 	void OnNew();
 	void OnDelete();
 	void OnShowProperties();
+	void OnBrowseIcon(const wchar_t *systemLibrary = nullptr);
 
 	ApplicationModel *const m_model;
 	Application *const m_application;

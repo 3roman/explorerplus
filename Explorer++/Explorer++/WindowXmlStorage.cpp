@@ -10,7 +10,6 @@
 #include "RebarXmlStorage.h"
 #include "Storage.h"
 #include "TabStorage.h"
-#include "TabXmlStorage.h"
 #include "WindowStorage.h"
 #include "../Helper/WindowHelper.h"
 #include "../Helper/XMLSettings.h"
@@ -55,27 +54,11 @@ const wchar_t SETTING_TOP[] = L"NormalPositionTop";
 const wchar_t SETTING_RIGHT[] = L"NormalPositionRight";
 const wchar_t SETTING_BOTTOM[] = L"NormalPositionBottom";
 const wchar_t SETTING_SHOW_STATE[] = L"ShowCmd";
-const wchar_t SETTING_SELECTED_TAB[] = L"LastSelectedTab";
 const wchar_t SETTING_TREEVIEW_WIDTH[] = L"TreeViewWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_WIDTH[] = L"DisplayWindowWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_HEIGHT[] = L"DisplayWindowHeight";
 
-const wchar_t TABS_NODE_NAME[] = L"Tabs";
 const wchar_t MAIN_REBAR_NODE_NAME[] = L"Toolbars";
-
-std::vector<TabStorageData> LoadTabs(IXMLDOMNode *rootNode)
-{
-	wil::com_ptr_nothrow<IXMLDOMNode> tabsNode;
-	auto query = wil::make_bstr_nothrow(TABS_NODE_NAME);
-	HRESULT hr = rootNode->selectSingleNode(query.get(), &tabsNode);
-
-	if (hr != S_OK)
-	{
-		return {};
-	}
-
-	return TabXmlStorage::Load(tabsNode.get());
-}
 
 std::vector<RebarBandStorageData> LoadMainRebarInfo(IXMLDOMNode *rootNode)
 {
@@ -164,20 +147,17 @@ std::optional<WindowStorageData> Load(IXMLDOMNode *rootNode, IXMLDOMNode *window
 		return std::nullopt;
 	}
 
-	auto tabs = LoadTabs(rootNode);
 
 	wil::com_ptr_nothrow<IXMLDOMNode> settingsNode;
 	auto settingsQuery = wil::make_bstr_nothrow(Storage::CONFIG_FILE_SETTINGS_NODE_NAME);
 	rootNode->selectSingleNode(settingsQuery.get(), &settingsNode);
 
-	int selectedTab = 0;
 	int treeViewWidth = LayoutDefaults::DEFAULT_TREEVIEW_WIDTH;
 	int displayWindowWidth = LayoutDefaults::DEFAULT_DISPLAY_WINDOW_WIDTH;
 	int displayWindowHeight = LayoutDefaults::DEFAULT_DISPLAY_WINDOW_HEIGHT;
 
 	if (settingsNode)
 	{
-		GetIntSetting(settingsNode.get(), SETTING_SELECTED_TAB, selectedTab);
 		GetIntSetting(settingsNode.get(), SETTING_TREEVIEW_WIDTH, treeViewWidth);
 		GetIntSetting(settingsNode.get(), SETTING_DISPLAY_WINDOW_WIDTH, displayWindowWidth);
 		GetIntSetting(settingsNode.get(), SETTING_DISPLAY_WINDOW_HEIGHT, displayWindowHeight);
@@ -194,8 +174,6 @@ std::optional<WindowStorageData> Load(IXMLDOMNode *rootNode, IXMLDOMNode *window
 
 	return WindowStorageData{ .bounds = { left, top, right, bottom },
 		.showState = NativeShowStateToShowState(showState),
-		.tabs = tabs,
-		.selectedTab = selectedTab,
 		.mainRebarInfo = mainRebarInfo,
 		.mainToolbarLayout = mainToolbarLayout,
 		.treeViewWidth = treeViewWidth,
@@ -216,12 +194,10 @@ const wchar_t SETTING_Y[] = L"Y";
 const wchar_t SETTING_WIDTH[] = L"Width";
 const wchar_t SETTING_HEIGHT[] = L"Height";
 const wchar_t SETTING_SHOW_STATE[] = L"ShowState";
-const wchar_t SETTING_SELECTED_TAB[] = L"SelectedTab";
 const wchar_t SETTING_TREEVIEW_WIDTH[] = L"TreeViewWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_WIDTH[] = L"DisplayWindowWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_HEIGHT[] = L"DisplayWindowHeight";
 
-const wchar_t TABS_NODE_NAME[] = L"Tabs";
 const wchar_t MAIN_REBAR_NODE_NAME[] = L"Toolbars";
 const wchar_t MAIN_TOOLBAR_NODE_NAME[] = L"MainToolbarButtons";
 
@@ -271,35 +247,12 @@ std::optional<WindowStorageData> LoadWindow(IXMLDOMNode *rootNode, IXMLDOMNode *
 	WindowShowState showState = WindowShowState::Normal;
 	XMLSettings::LoadEnumValue(attributeMap.get(), SETTING_SHOW_STATE, showState);
 
-	std::vector<TabStorageData> tabs;
-
-	wil::com_ptr_nothrow<IXMLDOMNode> tabsNode;
-	auto query = wil::make_bstr_nothrow(TABS_NODE_NAME);
-	hr = windowNode->selectSingleNode(query.get(), &tabsNode);
-
-	if (hr == S_OK)
-	{
-		tabs = TabXmlStorage::Load(tabsNode.get());
-	}
-	else if (fallback)
-	{
-		tabs = V1::LoadTabs(rootNode);
-	}
-
 	wil::com_ptr_nothrow<IXMLDOMNode> settingsNode;
 
 	if (fallback)
 	{
-		query = wil::make_bstr_nothrow(Storage::CONFIG_FILE_SETTINGS_NODE_NAME);
+		auto query = wil::make_bstr_nothrow(Storage::CONFIG_FILE_SETTINGS_NODE_NAME);
 		rootNode->selectSingleNode(query.get(), &settingsNode);
-	}
-
-	int selectedTab = 0;
-	hr = XMLSettings::GetIntFromMap(attributeMap.get(), SETTING_SELECTED_TAB, selectedTab);
-
-	if (hr != S_OK && settingsNode)
-	{
-		GetIntSetting(settingsNode.get(), V1::SETTING_SELECTED_TAB, selectedTab);
 	}
 
 	int treeViewWidth = LayoutDefaults::DEFAULT_TREEVIEW_WIDTH;
@@ -331,7 +284,7 @@ std::optional<WindowStorageData> LoadWindow(IXMLDOMNode *rootNode, IXMLDOMNode *
 	std::vector<RebarBandStorageData> mainRebarInfo;
 
 	wil::com_ptr_nothrow<IXMLDOMNode> mainRebarNode;
-	query = wil::make_bstr_nothrow(MAIN_REBAR_NODE_NAME);
+	auto query = wil::make_bstr_nothrow(MAIN_REBAR_NODE_NAME);
 	hr = windowNode->selectSingleNode(query.get(), &mainRebarNode);
 
 	if (hr == S_OK)
@@ -360,8 +313,6 @@ std::optional<WindowStorageData> LoadWindow(IXMLDOMNode *rootNode, IXMLDOMNode *
 
 	return WindowStorageData{ .bounds = { x, y, x + width, y + height },
 		.showState = showState,
-		.tabs = tabs,
-		.selectedTab = selectedTab,
 		.mainRebarInfo = mainRebarInfo,
 		.mainToolbarLayout = mainToolbarLayout,
 		.treeViewWidth = treeViewWidth,
@@ -423,25 +374,12 @@ void SaveWindow(IXMLDOMDocument *xmlDocument, IXMLDOMNode *windowsNode,
 		XMLSettings::EncodeIntValue(GetRectHeight(&window.bounds)));
 	XMLSettings::AddAttributeToNode(xmlDocument, windowNode.get(), SETTING_SHOW_STATE,
 		XMLSettings::EncodeIntValue(static_cast<int>(window.showState)));
-	XMLSettings::AddAttributeToNode(xmlDocument, windowNode.get(), SETTING_SELECTED_TAB,
-		XMLSettings::EncodeIntValue(window.selectedTab));
 	XMLSettings::AddAttributeToNode(xmlDocument, windowNode.get(), SETTING_TREEVIEW_WIDTH,
 		XMLSettings::EncodeIntValue(window.treeViewWidth));
 	XMLSettings::AddAttributeToNode(xmlDocument, windowNode.get(), SETTING_DISPLAY_WINDOW_WIDTH,
 		XMLSettings::EncodeIntValue(window.displayWindowWidth));
 	XMLSettings::AddAttributeToNode(xmlDocument, windowNode.get(), SETTING_DISPLAY_WINDOW_HEIGHT,
 		XMLSettings::EncodeIntValue(window.displayWindowHeight));
-
-	wil::com_ptr_nothrow<IXMLDOMElement> tabsNode;
-	auto tabsNodeName = wil::make_bstr_nothrow(TABS_NODE_NAME);
-	hr = xmlDocument->createElement(tabsNodeName.get(), &tabsNode);
-
-	if (hr == S_OK)
-	{
-		TabXmlStorage::Save(xmlDocument, tabsNode.get(), window.tabs);
-
-		XMLSettings::AppendChildToParent(tabsNode.get(), windowNode.get());
-	}
 
 	wil::com_ptr_nothrow<IXMLDOMElement> mainRebarNode;
 	auto mainRebarNodeName = wil::make_bstr_nothrow(MAIN_REBAR_NODE_NAME);

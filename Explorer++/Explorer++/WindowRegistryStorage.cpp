@@ -9,7 +9,6 @@
 #include "RebarBandStorageData.h"
 #include "RebarRegistryStorage.h"
 #include "Storage.h"
-#include "TabRegistryStorage.h"
 #include "TabStorage.h"
 #include "WindowStorage.h"
 #include "../Helper/RegistrySettings.h"
@@ -24,28 +23,12 @@ namespace V1
 {
 
 const wchar_t SETTING_POSITION[] = L"Position";
-const wchar_t SETTING_SELECTED_TAB[] = L"LastSelectedTab";
 const wchar_t SETTING_TREEVIEW_WIDTH[] = L"TreeViewWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_WIDTH[] = L"DisplayWindowWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_HEIGHT[] = L"DisplayWindowHeight";
 const wchar_t SETTING_MAIN_TOOLBAR_BUTTONS[] = L"ToolbarState";
 
-const wchar_t TABS_SUB_KEY_PATH[] = L"Tabs";
 const wchar_t MAIN_REBAR_SUB_KEY_PATH[] = L"Toolbars";
-
-std::vector<TabStorageData> LoadTabs(HKEY applicationKey)
-{
-	wil::unique_hkey tabsKey;
-	HRESULT hr = wil::reg::open_unique_key_nothrow(applicationKey, TABS_SUB_KEY_PATH, tabsKey,
-		wil::reg::key_access::read);
-
-	if (FAILED(hr))
-	{
-		return {};
-	}
-
-	return TabRegistryStorage::Load(tabsKey.get());
-}
 
 std::vector<RebarBandStorageData> LoadMainRebarInfo(HKEY applicationKey)
 {
@@ -72,11 +55,6 @@ std::optional<WindowStorageData> Load(HKEY applicationKey, HKEY settingsKey)
 		return std::nullopt;
 	}
 
-	auto tabs = LoadTabs(applicationKey);
-
-	int selectedTab = 0;
-	RegistrySettings::Read32BitValueFromRegistry(settingsKey, SETTING_SELECTED_TAB, selectedTab);
-
 	int treeViewWidth = LayoutDefaults::DEFAULT_TREEVIEW_WIDTH;
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, SETTING_TREEVIEW_WIDTH,
 		treeViewWidth);
@@ -96,8 +74,6 @@ std::optional<WindowStorageData> Load(HKEY applicationKey, HKEY settingsKey)
 
 	return WindowStorageData{ .bounds = placement.rcNormalPosition,
 		.showState = NativeShowStateToShowState(placement.showCmd),
-		.tabs = tabs,
-		.selectedTab = selectedTab,
 		.mainRebarInfo = mainRebarInfo,
 		.mainToolbarLayout = mainToolbarLayout,
 		.treeViewWidth = treeViewWidth,
@@ -117,13 +93,11 @@ const wchar_t SETTING_Y[] = L"Y";
 const wchar_t SETTING_WIDTH[] = L"Width";
 const wchar_t SETTING_HEIGHT[] = L"Height";
 const wchar_t SETTING_SHOW_STATE[] = L"ShowState";
-const wchar_t SETTING_SELECTED_TAB[] = L"SelectedTab";
 const wchar_t SETTING_TREEVIEW_WIDTH[] = L"TreeViewWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_WIDTH[] = L"DisplayWindowWidth";
 const wchar_t SETTING_DISPLAY_WINDOW_HEIGHT[] = L"DisplayWindowHeight";
 const wchar_t SETTING_MAIN_TOOLBAR_BUTTONS[] = L"MainToolbarButtons";
 
-const wchar_t TABS_SUB_KEY_PATH[] = L"Tabs";
 const wchar_t MAIN_REBAR_SUB_KEY_PATH[] = L"Toolbars";
 
 std::optional<WindowStorageData> LoadWindow(HKEY applicationKey, HKEY windowKey, bool fallback)
@@ -163,18 +137,6 @@ std::optional<WindowStorageData> LoadWindow(HKEY applicationKey, HKEY windowKey,
 	WindowShowState showState = WindowShowState::Normal;
 	RegistrySettings::ReadEnumValue(windowKey, SETTING_SHOW_STATE, showState);
 
-	std::vector<TabStorageData> tabs;
-
-	if (wil::unique_hkey tabsKey; SUCCEEDED(wil::reg::open_unique_key_nothrow(windowKey,
-			TABS_SUB_KEY_PATH, tabsKey, wil::reg::key_access::read)))
-	{
-		tabs = TabRegistryStorage::Load(tabsKey.get());
-	}
-	else if (fallback)
-	{
-		tabs = V1::LoadTabs(applicationKey);
-	}
-
 	wil::unique_hkey settingsKey;
 
 	if (fallback)
@@ -183,16 +145,6 @@ std::optional<WindowStorageData> LoadWindow(HKEY applicationKey, HKEY windowKey,
 		// that key may be used as a fallback.
 		wil::reg::open_unique_key_nothrow(applicationKey, Storage::REGISTRY_SETTINGS_KEY_NAME,
 			settingsKey, wil::reg::key_access::read);
-	}
-
-	int selectedTab = 0;
-	res =
-		RegistrySettings::Read32BitValueFromRegistry(windowKey, SETTING_SELECTED_TAB, selectedTab);
-
-	if (res != ERROR_SUCCESS && settingsKey)
-	{
-		RegistrySettings::Read32BitValueFromRegistry(settingsKey.get(), V1::SETTING_SELECTED_TAB,
-			selectedTab);
 	}
 
 	int treeViewWidth = LayoutDefaults::DEFAULT_TREEVIEW_WIDTH;
@@ -248,8 +200,6 @@ std::optional<WindowStorageData> LoadWindow(HKEY applicationKey, HKEY windowKey,
 
 	return WindowStorageData{ .bounds = { x, y, x + width, y + height },
 		.showState = showState,
-		.tabs = tabs,
-		.selectedTab = selectedTab,
 		.mainRebarInfo = mainRebarInfo,
 		.mainToolbarLayout = mainToolbarLayout,
 		.treeViewWidth = treeViewWidth,
@@ -294,23 +244,13 @@ void SaveWindow(HKEY windowKey, const WindowStorageData &window)
 	RegistrySettings::SaveDword(windowKey, SETTING_HEIGHT, GetRectHeight(&window.bounds));
 	RegistrySettings::SaveDword(windowKey, SETTING_SHOW_STATE,
 		static_cast<DWORD>(window.showState));
-	RegistrySettings::SaveDword(windowKey, SETTING_SELECTED_TAB, window.selectedTab);
 	RegistrySettings::SaveDword(windowKey, SETTING_TREEVIEW_WIDTH, window.treeViewWidth);
 	RegistrySettings::SaveDword(windowKey, SETTING_DISPLAY_WINDOW_WIDTH, window.displayWindowWidth);
 	RegistrySettings::SaveDword(windowKey, SETTING_DISPLAY_WINDOW_HEIGHT,
 		window.displayWindowHeight);
 
-	wil::unique_hkey tabsKey;
-	HRESULT hr = wil::reg::create_unique_key_nothrow(windowKey, TABS_SUB_KEY_PATH, tabsKey,
-		wil::reg::key_access::readwrite);
-
-	if (SUCCEEDED(hr))
-	{
-		TabRegistryStorage::Save(tabsKey.get(), window.tabs);
-	}
-
 	wil::unique_hkey mainRebarKey;
-	hr = wil::reg::create_unique_key_nothrow(windowKey, MAIN_REBAR_SUB_KEY_PATH, mainRebarKey,
+	HRESULT hr = wil::reg::create_unique_key_nothrow(windowKey, MAIN_REBAR_SUB_KEY_PATH, mainRebarKey,
 		wil::reg::key_access::readwrite);
 
 	if (SUCCEEDED(hr))

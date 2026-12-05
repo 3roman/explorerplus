@@ -295,7 +295,7 @@ void DisplayWindow::Draw(HDC hdc, RECT *rc, RECT *updateRect)
 
 	int folderIconIndex;
 
-	if (m_mode == Mode::Normal)
+	if (m_mode == Mode::Normal && m_browser->GetLifecycleState() == BrowserWindow::LifecycleState::Main)
 	{
 		auto *shellBrowser = m_browser->GetActiveShellBrowser();
 		folderIconIndex =

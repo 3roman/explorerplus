@@ -21,6 +21,7 @@
 #include <wil/com.h>
 #include <commoncontrols.h>
 #include <bitset>
+#include <filesystem>
 #include <optional>
 
 class AppServices;
@@ -118,6 +119,7 @@ private:
 	void AddBookmarkChildren(HTREEITEM parent, const BookmarkItem *folder);
 	bool IsBookmarkItem(HTREEITEM item) const;
 	void AddShellNamespaceRootItem();
+	void AddOneDriveRootItems();
 	int CALLBACK CompareItems(LPARAM lParam1, LPARAM lParam2);
 	HRESULT ExpandDirectory(HTREEITEM hParent);
 	HTREEITEM AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter = TVI_LAST,
@@ -226,6 +228,7 @@ private:
 	AppServices *const m_appServices;
 	HTREEITEM m_shellRootItem = nullptr;
 	HTREEITEM m_computerRootItem = nullptr;
+	std::vector<std::filesystem::path> m_oneDriveRoots;
 	HTREEITEM m_bookmarksRootItem = nullptr;
 	std::unordered_map<HTREEITEM, const BookmarkItem *> m_bookmarkItems;
 	bool m_rebuildingBookmarks = false;

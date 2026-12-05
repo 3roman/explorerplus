@@ -24,6 +24,8 @@ const wchar_t SETTING_NAME[] = L"name";
 const wchar_t SETTING_COMMAND[] = L"Command";
 const wchar_t SETTING_SHOW_NAME_ON_TOOLBAR[] = L"ShowNameOnToolbar";
 const wchar_t SETTING_STOCK_ICON[] = L"StockIcon";
+const wchar_t SETTING_ICON_PATH[] = L"IconPath";
+const wchar_t SETTING_ICON_INDEX[] = L"IconIndex";
 const wchar_t SETTING_MAIN_TOOLBAR_INDEX[] = L"MainToolbarIndex";
 
 std::unique_ptr<Application> LoadApplication(IXMLDOMNode *parentNode)
@@ -67,6 +69,14 @@ std::unique_ptr<Application> LoadApplication(IXMLDOMNode *parentNode)
 		&& icon >= 0 && icon < SIID_MAX_ICONS)
 	{
 		application->SetStockIcon(static_cast<SHSTOCKICONID>(icon));
+	}
+	std::wstring iconPath;
+	int iconIndex = 0;
+	if (XMLSettings::GetStringFromMap(attributeMap.get(), SETTING_ICON_PATH, iconPath) == S_OK
+		&& !iconPath.empty()
+		&& XMLSettings::GetIntFromMap(attributeMap.get(), SETTING_ICON_INDEX, iconIndex) == S_OK)
+	{
+		application->SetIconResource({ std::move(iconPath), iconIndex });
 	}
 	int index;
 	if (XMLSettings::GetIntFromMap(attributeMap.get(), SETTING_MAIN_TOOLBAR_INDEX, index) == S_OK
@@ -123,6 +133,13 @@ void SaveApplication(IXMLDOMDocument *xmlDocument, IXMLDOMElement *parentNode,
 	{
 		XMLSettings::AddAttributeToNode(xmlDocument, applicationNode.get(),
 			SETTING_MAIN_TOOLBAR_INDEX, std::to_wstring(*index).c_str());
+	}
+	if (const auto &icon = application->GetIconResource())
+	{
+		XMLSettings::AddAttributeToNode(xmlDocument, applicationNode.get(), SETTING_ICON_PATH,
+			icon->path.c_str());
+		XMLSettings::AddAttributeToNode(xmlDocument, applicationNode.get(), SETTING_ICON_INDEX,
+			std::to_wstring(icon->index).c_str());
 	}
 }
 

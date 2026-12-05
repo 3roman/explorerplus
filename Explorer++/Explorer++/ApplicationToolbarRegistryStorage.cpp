@@ -23,6 +23,8 @@ const wchar_t SETTING_NAME[] = L"Name";
 const wchar_t SETTING_COMMAND[] = L"Command";
 const wchar_t SETTING_SHOW_NAME_ON_TOOLBAR[] = L"ShowNameOnToolbar";
 const wchar_t SETTING_STOCK_ICON[] = L"StockIcon";
+const wchar_t SETTING_ICON_PATH[] = L"IconPath";
+const wchar_t SETTING_ICON_INDEX[] = L"IconIndex";
 const wchar_t SETTING_MAIN_TOOLBAR_INDEX[] = L"MainToolbarIndex";
 
 std::unique_ptr<Application> LoadApplication(HKEY key)
@@ -58,6 +60,15 @@ std::unique_ptr<Application> LoadApplication(HKEY key)
 		&& icon < SIID_MAX_ICONS)
 	{
 		application->SetStockIcon(static_cast<SHSTOCKICONID>(icon));
+	}
+	std::wstring iconPath;
+	int iconIndex = 0;
+	if (RegistrySettings::ReadString(key, SETTING_ICON_PATH, iconPath) == ERROR_SUCCESS
+		&& !iconPath.empty()
+		&& RegistrySettings::Read32BitValueFromRegistry(key, SETTING_ICON_INDEX, iconIndex)
+			== ERROR_SUCCESS)
+	{
+		application->SetIconResource({ std::move(iconPath), iconIndex });
 	}
 	DWORD index;
 	if (RegistrySettings::Read32BitValueFromRegistry(key, SETTING_MAIN_TOOLBAR_INDEX, index)
@@ -97,6 +108,11 @@ void SaveApplication(HKEY key, const Application *application)
 	if (auto icon = application->GetStockIcon())
 	{
 		RegistrySettings::SaveDword(key, SETTING_STOCK_ICON, static_cast<DWORD>(*icon));
+	}
+	if (const auto &icon = application->GetIconResource())
+	{
+		RegistrySettings::SaveString(key, SETTING_ICON_PATH, icon->path);
+		RegistrySettings::SaveDword(key, SETTING_ICON_INDEX, static_cast<DWORD>(icon->index));
 	}
 	if (auto index = application->GetMainToolbarIndex())
 	{

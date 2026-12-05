@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 #include "ShellBrowserImpl.h"
+#include "AppServices.h"
 #include "ColumnDataRetrieval.h"
 #include "Config.h"
 #include "DocumentServiceProvider.h"
@@ -12,6 +13,7 @@
 #include "ItemData.h"
 #include "MainResource.h"
 #include "NavigationRequest.h"
+#include "Runtime.h"
 #include "RuntimeHelper.h"
 #include "ShellEnumeratorImpl.h"
 #include "ShellNavigationController.h"
@@ -455,6 +457,10 @@ void ShellBrowserImpl::OnNavigationComitted(const NavigationRequest *request)
 {
 	CHECK(request->GetShellBrowser() == this);
 
+	m_fileMetadataTimer.cancel();
+	m_showFileMetadata = false;
+	const auto generation = ++m_fileMetadataGeneration;
+
 	ChangeFolders(request->GetNavigateParams().pidl);
 
 	NotifyShellOfNavigation(request->GetNavigateParams().pidl.Raw());
@@ -467,6 +473,21 @@ void ShellBrowserImpl::OnNavigationComitted(const NavigationRequest *request)
 	SelectItems(GetItemsToSelectAfterNavigation(request));
 
 	SetNavigationState(NavigationState::Committed);
+
+	// Give the file list a paint before applying metadata and tag-based ordering.
+#pragma warning(push)
+#pragma warning(disable : 4244)
+	m_fileMetadataTimer = m_appServices->GetRuntime()->GetTimerQueue()->make_one_shot_timer(
+		std::chrono::milliseconds(75), m_appServices->GetRuntime()->GetUiThreadExecutor(),
+		[self = m_weakPtrFactory.GetWeakPtr(), generation]
+		{
+			if (self && self->m_fileMetadataGeneration == generation)
+			{
+				self->m_showFileMetadata = true;
+				self->RefreshTags();
+			}
+		});
+#pragma warning(pop)
 }
 
 void ShellBrowserImpl::AddNavigationItems(const std::vector<ItemInfo_t> &items)

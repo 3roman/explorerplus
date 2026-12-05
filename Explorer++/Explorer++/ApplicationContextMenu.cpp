@@ -14,6 +14,8 @@
 #include "MenuView.h"
 #include "ResourceLoader.h"
 #include "StockIconModel.h"
+#include <algorithm>
+#include <filesystem>
 
 namespace Applications
 {
@@ -62,8 +64,18 @@ void ApplicationContextMenu::BuildMenu()
 
 	auto *icons = m_rootMenuView->AppendSubMenu(SubMenuItemParams(L"Change icon"));
 	icons->AppendItem(MenuItemParams(L"Use file icon")
-			.SetCheckedCallback([this] { return !m_application->GetStockIcon(); })
+			.SetCheckedCallback(
+				[this] { return !m_application->GetStockIcon() && !m_application->GetIconResource(); })
 			.SetSelectedCallback([this] { m_application->SetStockIcon(std::nullopt); }));
+	icons->AppendItem(MenuItemParams(L"Browse for icons...")
+			.SetCheckedCallback([this] { return m_application->GetIconResource().has_value(); })
+			.SetSelectedCallback([this] { OnBrowseIcon(); }));
+	icons->AppendItem(MenuItemParams(L"user32.dll...")
+			.SetSelectedCallback([this] { OnBrowseIcon(L"user32.dll"); }));
+	icons->AppendItem(MenuItemParams(L"shell32.dll...")
+			.SetSelectedCallback([this] { OnBrowseIcon(L"shell32.dll"); }));
+	icons->AppendItem(MenuItemParams(L"imageres.dll...")
+			.SetSelectedCallback([this] { OnBrowseIcon(L"imageres.dll"); }));
 	icons->AppendSeparator();
 
 	constexpr struct
@@ -96,6 +108,50 @@ void ApplicationContextMenu::BuildMenu()
 				.SetCheckedCallback([this, id = icon.id] { return m_application->GetStockIcon() == id; })
 				.SetSelectedCallback([this, id = icon.id] { m_application->SetStockIcon(id); }));
 	}
+}
+
+void ApplicationContextMenu::OnBrowseIcon(const wchar_t *systemLibrary)
+{
+	std::wstring source;
+	int index = 0;
+	if (const auto &current = m_application->GetIconResource(); current && !systemLibrary)
+	{
+		source = current->path;
+		index = current->index;
+	}
+	else
+	{
+		wchar_t systemDirectory[MAX_PATH];
+		const auto length = GetSystemDirectory(systemDirectory, ARRAYSIZE(systemDirectory));
+		if (length == 0 || length >= ARRAYSIZE(systemDirectory))
+		{
+			return;
+		}
+		source = (std::filesystem::path(systemDirectory)
+			/ (systemLibrary ? systemLibrary : L"imageres.dll")).native();
+	}
+
+	wchar_t path[MAX_PATH]{};
+	if (source.size() >= ARRAYSIZE(path))
+	{
+		return;
+	}
+	std::ranges::copy(source, path);
+	auto owner = m_browser->GetView()->GetHWND();
+	if (PickIconDlg(owner, path, ARRAYSIZE(path), &index) != 1)
+	{
+		return;
+	}
+
+	wchar_t expandedPath[MAX_PATH];
+	const auto length = ExpandEnvironmentStrings(path, expandedPath, ARRAYSIZE(expandedPath));
+	if (length == 0 || length > ARRAYSIZE(expandedPath)
+		|| !std::filesystem::path(expandedPath).is_absolute())
+	{
+		return;
+	}
+
+	m_application->SetIconResource({ expandedPath, index });
 }
 
 void ApplicationContextMenu::OnOpen()

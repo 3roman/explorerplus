@@ -64,10 +64,13 @@ int CALLBACK ShellBrowserImpl::Sort(int InternalIndex1, int InternalIndex2) cons
 	}
 	else if (m_folderSettings.sortMode == SortMode::Tags)
 	{
-		auto *tags = m_appServices->GetTagStore();
-		const auto &left = tags->GetText(item1.parsingName);
-		const auto &right = tags->GetText(item2.parsingName);
-		comparisonResult = StrCmpLogicalW(left.c_str(), right.c_str());
+		if (m_showFileMetadata)
+		{
+			auto *tags = m_appServices->GetTagStore();
+			const auto &left = tags->GetText(item1.parsingName);
+			const auto &right = tags->GetText(item2.parsingName);
+			comparisonResult = StrCmpLogicalW(left.c_str(), right.c_str());
+		}
 	}
 	else
 	{

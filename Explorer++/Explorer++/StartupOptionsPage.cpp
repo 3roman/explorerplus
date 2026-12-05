@@ -37,8 +37,6 @@ std::unique_ptr<ResizableDialogHelper> StartupOptionsPage::InitializeResizeDialo
 	std::vector<ResizableDialogControl> controls;
 	controls.emplace_back(GetDlgItem(GetDialog(), IDC_STARTUP_DEFAULT_FOLDER), MovingType::None,
 		SizingType::Horizontal);
-	controls.emplace_back(GetDlgItem(GetDialog(), IDC_STARTUP_PREVIOUS_TABS), MovingType::None,
-		SizingType::Horizontal);
 	controls.emplace_back(GetDlgItem(GetDialog(), IDC_STARTUP_CUSTOM_FOLDERS), MovingType::None,
 		SizingType::Horizontal);
 	controls.emplace_back(GetDlgItem(GetDialog(), IDC_STARTUP_CUSTOM_FOLDERS_LIST),
@@ -48,6 +46,7 @@ std::unique_ptr<ResizableDialogHelper> StartupOptionsPage::InitializeResizeDialo
 
 void StartupOptionsPage::InitializeControls()
 {
+	ShowWindow(GetDlgItem(GetDialog(), IDC_STARTUP_PREVIOUS_TABS), SW_HIDE);
 	CheckDlgButton(GetDialog(), MapStartupModeToControlId(m_config->startupMode), BST_CHECKED);
 
 	AddTooltipForControl(m_tooltipWindow, GetDlgItem(GetDialog(), IDC_STARTUP_CUSTOM_FOLDERS),
@@ -93,14 +92,12 @@ int StartupOptionsPage::MapStartupModeToControlId(StartupMode startupMode)
 	switch (startupMode)
 	{
 	case StartupMode::DefaultFolder:
+	default:
 		return IDC_STARTUP_DEFAULT_FOLDER;
 
 	case StartupMode::CustomFolders:
 		return IDC_STARTUP_CUSTOM_FOLDERS;
 
-	case StartupMode::PreviousTabs:
-	default:
-		return IDC_STARTUP_PREVIOUS_TABS;
 	}
 }
 
@@ -256,7 +253,6 @@ void StartupOptionsPage::OnCommand(WPARAM wParam, LPARAM lParam)
 		switch (LOWORD(wParam))
 		{
 		case IDC_STARTUP_DEFAULT_FOLDER:
-		case IDC_STARTUP_PREVIOUS_TABS:
 		case IDC_STARTUP_CUSTOM_FOLDERS:
 			EnableWindow(GetDlgItem(GetDialog(), IDC_STARTUP_CUSTOM_FOLDERS_LIST),
 				IsDlgButtonChecked(GetDialog(), IDC_STARTUP_CUSTOM_FOLDERS) == BST_CHECKED);
@@ -449,10 +445,6 @@ void StartupOptionsPage::SaveSettings()
 	if (IsDlgButtonChecked(GetDialog(), IDC_STARTUP_DEFAULT_FOLDER) == BST_CHECKED)
 	{
 		m_config->startupMode = StartupMode::DefaultFolder;
-	}
-	else if (IsDlgButtonChecked(GetDialog(), IDC_STARTUP_PREVIOUS_TABS) == BST_CHECKED)
-	{
-		m_config->startupMode = StartupMode::PreviousTabs;
 	}
 	else if (IsDlgButtonChecked(GetDialog(), IDC_STARTUP_CUSTOM_FOLDERS) == BST_CHECKED)
 	{

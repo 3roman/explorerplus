@@ -69,6 +69,15 @@ public:
 private:
 	int GetShellIconIndex() const
 	{
+		if (const auto &icon = m_application->GetIconResource(); icon && !icon->path.empty())
+		{
+			const int index = Shell_GetCachedImageIndexW(icon->path.c_str(), icon->index, 0);
+			if (index >= 0)
+			{
+				return index;
+			}
+		}
+
 		if (auto icon = m_application->GetStockIcon())
 		{
 			SHSTOCKICONINFO info{ .cbSize = sizeof(SHSTOCKICONINFO) };
