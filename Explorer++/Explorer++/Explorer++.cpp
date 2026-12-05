@@ -96,8 +96,11 @@ void Explorerplusplus::SetUpLayoutConfigListeners()
 {
 	m_connections.push_back(
 		m_config->showStatusBar.addObserver(std::bind(&Explorerplusplus::UpdateLayout, this)));
-	m_connections.push_back(
-		m_config->showFolders.addObserver(std::bind(&Explorerplusplus::UpdateLayout, this)));
+	m_connections.push_back(m_config->showFolders.addObserver([this](BOOL)
+	{
+		CreateFolderTreeIfVisible();
+		UpdateLayout();
+	}));
 	m_connections.push_back(
 		m_config->showDisplayWindow.addObserver(std::bind(&Explorerplusplus::UpdateLayout, this)));
 	m_connections.push_back(m_config->displayWindowVertical.addObserver(
@@ -278,7 +281,17 @@ void Explorerplusplus::CreateFolderControls()
 
 	m_foldersPane = std::make_unique<FoldersPane>(foldersPaneView, m_config, this,
 		m_acceleratorManager, m_resourceLoader);
+	CreateFolderTreeIfVisible();
+}
 
+void Explorerplusplus::CreateFolderTreeIfVisible()
+{
+	if (!m_foldersPane || m_shellTreeView || !m_config->showFolders.get())
+	{
+		return;
+	}
+
+	auto *foldersPaneView = m_view.GetFoldersPaneView();
 	m_shellTreeView = ShellTreeView::Create(foldersPaneView->GetHWND(), this, m_appServices);
 	foldersPaneView->SetTreeView(m_shellTreeView->GetHWND());
 }

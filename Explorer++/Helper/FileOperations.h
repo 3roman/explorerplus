@@ -33,7 +33,7 @@ enum class OverwriteMethod
 
 HRESULT RenameFile(IShellItem *item, const std::wstring &newName);
 HRESULT DeleteFiles(HWND hwnd, const std::vector<PCIDLIST_ABSOLUTE> &pidls, bool permanent,
-	bool silent);
+	bool silent, IFileOperationProgressSink *progressSink = nullptr);
 void DeleteFileSecurely(const std::wstring &strFilename, OverwriteMethod overwriteMethod);
 HRESULT CopyFilesToFolder(HWND hOwner, const std::wstring &strTitle,
 	std::vector<PCIDLIST_ABSOLUTE> &pidls, TransferAction action);

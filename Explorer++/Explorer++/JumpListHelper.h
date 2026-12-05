@@ -4,6 +4,6 @@
 
 #pragma once
 
-class ResourceLoader;
+#include <string>
 
-void SetupJumpListTasks(const ResourceLoader *resourceLoader);
+void SetupJumpListTasks(const std::wstring &title);

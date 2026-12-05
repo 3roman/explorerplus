@@ -67,6 +67,7 @@ private:
 	static constexpr int MAX_CACHED_ICONS = 1000;
 
 	static constexpr int MIN_COM_STA_THREADPOOL_SIZE = 5;
+	static constexpr int MAX_COM_STA_THREADPOOL_SIZE = 8;
 
 
 	void OnBrowserRemoved();

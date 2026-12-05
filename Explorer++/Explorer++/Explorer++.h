@@ -140,6 +140,7 @@ private:
 	void OnTabPreRemoval(const Tab &tab, int index);
 	void OnTabRemoved(const Tab &tab);
 	void CreateFolderControls();
+	void CreateFolderTreeIfVisible();
 	void OnFoldersPaneResizeRequested(int updatedWidth);
 	bool OnActivate(int activationState, bool minimized);
 	void OnSize(UINT state);

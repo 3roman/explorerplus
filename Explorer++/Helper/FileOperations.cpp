@@ -48,8 +48,13 @@ HRESULT FileOperations::RenameFile(IShellItem *item, const std::wstring &newName
 }
 
 HRESULT FileOperations::DeleteFiles(HWND hwnd, const std::vector<PCIDLIST_ABSOLUTE> &pidls,
-	bool permanent, bool silent)
+	bool permanent, bool silent, IFileOperationProgressSink *progressSink)
 {
+	if (pidls.empty())
+	{
+		return E_INVALIDARG;
+	}
+
 	wil::com_ptr_nothrow<IFileOperation> fo;
 	HRESULT hr = CoCreateInstance(CLSID_FileOperation, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&fo));
 
@@ -79,6 +84,11 @@ HRESULT FileOperations::DeleteFiles(HWND hwnd, const std::vector<PCIDLIST_ABSOLU
 	else
 	{
 		flags |= FOF_WANTNUKEWARNING;
+		if (progressSink)
+		{
+			// The caller presents the captured per-item failure after the operation.
+			flags |= FOF_NOERRORUI;
+		}
 	}
 
 	if (flags != 0)
@@ -92,7 +102,7 @@ HRESULT FileOperations::DeleteFiles(HWND hwnd, const std::vector<PCIDLIST_ABSOLU
 	}
 
 	wil::com_ptr_nothrow<IShellItemArray> shellItemArray;
-	hr = SHCreateShellItemArrayFromIDLists(static_cast<UINT>(pidls.size()), &pidls[0],
+	hr = SHCreateShellItemArrayFromIDLists(static_cast<UINT>(pidls.size()), pidls.data(),
 		&shellItemArray);
 
 	if (FAILED(hr))
@@ -108,16 +118,24 @@ HRESULT FileOperations::DeleteFiles(HWND hwnd, const std::vector<PCIDLIST_ABSOLU
 		return hr;
 	}
 
-	hr = fo->DeleteItems(unknown.get());
-
-	if (FAILED(hr))
+	DWORD cookie = 0;
+	if (progressSink)
 	{
-		return hr;
+		RETURN_IF_FAILED(fo->Advise(progressSink, &cookie));
 	}
+	auto unadvise = wil::scope_exit([&]
+	{
+		if (progressSink)
+		{
+			fo->Unadvise(cookie);
+		}
+	});
 
-	hr = fo->PerformOperations();
-
-	return hr;
+	RETURN_IF_FAILED(fo->DeleteItems(unknown.get()));
+	RETURN_IF_FAILED(fo->PerformOperations());
+	BOOL aborted = FALSE;
+	RETURN_IF_FAILED(fo->GetAnyOperationsAborted(&aborted));
+	return aborted ? HRESULT_FROM_WIN32(ERROR_CANCELLED) : S_OK;
 }
 
 HRESULT FileOperations::CopyFilesToFolder(HWND hOwner, const std::wstring &strTitle,

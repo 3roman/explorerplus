@@ -986,7 +986,7 @@ void ShellBrowserImpl::DeleteSelectedItems(bool permanent)
 		return;
 	}
 
-	m_appServices->GetFileActionHandler()->DeleteFiles(m_listView, pidls, permanent, false);
+	DeleteShellItemsWithFeedback(m_appServices->GetFileActionHandler(), m_listView, pidls, permanent);
 }
 
 void ShellBrowserImpl::StartRenamingSelectedItems()

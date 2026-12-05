@@ -8,17 +8,14 @@
 ComStaThreadPoolExecutor::ComStaThreadPoolExecutor(int numThreads) :
 	concurrencpp::derivable_executor<ComStaThreadPoolExecutor>("ComStaThreadPoolExecutor")
 {
+	m_taskQueuedEvent.create(wil::EventOptions::None);
+	// Keep the shutdown event signaled for every worker once shutdown starts.
+	m_shutDownEvent.create(wil::EventOptions::ManualReset);
+	m_threads.reserve(numThreads);
 	for (int i = 0; i < numThreads; i++)
 	{
-		auto thread = std::jthread(&ComStaThreadPoolExecutor::ThreadMain, this);
-		m_threads.push_back(std::move(thread));
+		m_threads.emplace_back(&ComStaThreadPoolExecutor::ThreadMain, this);
 	}
-
-	m_taskQueuedEvent.create(wil::EventOptions::None);
-
-	// This is set up as a manual reset event, since once shutdown is requested, this event should
-	// be left permanently set.
-	m_shutDownEvent.create(wil::EventOptions::ManualReset);
 }
 
 void ComStaThreadPoolExecutor::enqueue(concurrencpp::task task)

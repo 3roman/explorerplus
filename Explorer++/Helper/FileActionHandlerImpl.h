@@ -13,7 +13,7 @@ public:
 	// FileActionHandler
 	BOOL RenameFiles(const std::vector<RenamedItem> &itemList) override;
 	HRESULT DeleteFiles(HWND hwnd, const std::vector<PCIDLIST_ABSOLUTE> &deletedItems,
-		bool permanent, bool silent) override;
+		bool permanent, bool silent, IFileOperationProgressSink *progressSink) override;
 	BOOL CanUndo() const override;
 	void Undo() override;
 

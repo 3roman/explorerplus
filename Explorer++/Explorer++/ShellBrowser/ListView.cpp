@@ -7,6 +7,7 @@
 #include "AppServices.h"
 #include "BrowserWindow.h"
 #include "ColorRuleModel.h"
+#include "FileProgressSink.h"
 #include "ColumnHelper.h"
 #include "Config.h"
 #include "FolderView.h"
@@ -1756,7 +1757,12 @@ BOOL ShellBrowserImpl::OnListViewEndLabelEdit(const NMLVDISPINFO *dispInfo)
 	// situations, there's nothing else that needs to be done.
 	// The method can also return S_OK, but not set the new child name. That will happen, for
 	// example, if the new name is the same as the old name, in which case, no rename took place.
-	if (FAILED(hr) || hr == S_FALSE || !newChild)
+	if (FAILED(hr))
+	{
+		ShowFileOperationError(m_listView, L"Cannot rename", hr, item.displayName);
+		return FALSE;
+	}
+	if (hr == S_FALSE || !newChild)
 	{
 		return FALSE;
 	}

@@ -34,6 +34,7 @@
 #include "XmlAppStorageFactory.h"
 #include "../Helper/CachedIcons.h"
 #include "../Helper/Helper.h"
+#include <algorithm>
 #include <fmt/xchar.h>
 
 using namespace std::chrono_literals;
@@ -42,8 +43,9 @@ App::App(const CommandLine::Settings *commandLineSettings) :
 	m_oleCleanup(wil::OleInitialize_failfast()),
 	m_commandLineSettings(commandLineSettings),
 	m_runtime(std::make_unique<UIThreadExecutor>(),
-		std::make_unique<ComStaThreadPoolExecutor>(std::max(
-			static_cast<int>(std::thread::hardware_concurrency()), MIN_COM_STA_THREADPOOL_SIZE))),
+		std::make_unique<ComStaThreadPoolExecutor>(std::clamp(
+			static_cast<int>(std::thread::hardware_concurrency()), MIN_COM_STA_THREADPOOL_SIZE,
+			MAX_COM_STA_THREADPOOL_SIZE))),
 	m_featureList(commandLineSettings->featuresToEnable),
 	m_acceleratorManager(InitializeAcceleratorManager()),
 	m_directoryWatcherFactory(&m_config, &m_shellWatcherManager, m_runtime.GetUiThreadExecutor()),
@@ -146,13 +148,14 @@ void App::SetUpSession()
 	}
 
 	SetUpAppServices();
-	SetupJumpListTasks(m_resourceLoader.get());
 
 	SessionRestorer sessionRestorer(m_commandLineSettings, &m_config, &m_featureList,
 		m_browserWindowFactory.get(), &m_shellNameParser);
 	sessionRestorer.Restore(windows);
 	m_remarkStore.Start(m_saveLocation, Storage::GetConfigFilePath(), &m_runtime);
 	m_tagStore.Start(m_saveLocation, Storage::GetConfigFilePath(), &m_runtime);
+	m_runtime.GetComStaExecutor()->post(
+		[title = m_resourceLoader->LoadString(IDS_TASKS_NEWTAB)] { SetupJumpListTasks(title); });
 }
 
 void App::LoadSettings(std::vector<WindowStorageData> &windows)

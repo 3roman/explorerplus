@@ -5,8 +5,6 @@
 #include "stdafx.h"
 #include "JumpListHelper.h"
 #include "CommandLine.h"
-#include "MainResource.h"
-#include "ResourceLoader.h"
 #include "../Helper/ProcessHelper.h"
 #include <propkey.h>
 #include <propvarutil.h>
@@ -30,12 +28,12 @@ HRESULT AddJumpListTask(IObjectCollection *objectCollection, const JumpListTask 
 
 }
 
-void SetupJumpListTasks(const ResourceLoader *resourceLoader)
+void SetupJumpListTasks(const std::wstring &title)
 {
 	auto processPath = GetCurrentProcessPath();
 
 	JumpListTask task;
-	task.name = resourceLoader->LoadString(IDS_TASKS_NEWTAB);
+	task.name = title;
 	task.path = processPath;
 	task.arguments = CommandLine::JUMPLIST_TASK_NEWTAB_ARGUMENT;
 	task.iconPath = processPath;

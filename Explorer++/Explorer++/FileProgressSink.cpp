@@ -4,13 +4,91 @@
 
 #include "stdafx.h"
 #include "FileProgressSink.h"
+#include "../Helper/FileActionHandler.h"
+#include "../Helper/Helper.h"
 #include "../Helper/ShellHelper.h"
 #include <wil/com.h>
+#include <sherrors.h>
+
+namespace
+{
+bool IsOperationError(HRESULT result)
+{
+	return FAILED(result) && result != E_ABORT && result != HRESULT_FROM_WIN32(ERROR_CANCELLED)
+		&& result != COPYENGINE_E_USER_CANCELLED && result != COPYENGINE_E_CANCELLED;
+}
+}
+
+void ShowFileOperationError(HWND owner, const wchar_t *title, HRESULT error,
+	std::wstring_view itemName)
+{
+	if (!IsOperationError(error) || !IsWindow(owner))
+	{
+		return;
+	}
+
+	std::wstring message;
+	if (!itemName.empty())
+	{
+		message = L"\"" + std::wstring(itemName) + L"\"\n\n";
+	}
+
+	const DWORD code = HRESULT_FACILITY(error) == FACILITY_WIN32
+		? HRESULT_CODE(error)
+		: static_cast<DWORD>(error);
+	if (code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION
+		|| code == ERROR_USER_MAPPED_FILE || error == COPYENGINE_E_SHARING_VIOLATION_SRC
+		|| error == COPYENGINE_E_SHARING_VIOLATION_DEST)
+	{
+		message += L"The file or folder is in use by another program. Close it and try again.";
+	}
+	else if (auto explanation = GetLastErrorMessage(code))
+	{
+		message += *explanation;
+	}
+	else
+	{
+		wchar_t formatted[16];
+		swprintf_s(formatted, L"0x%08lX", static_cast<unsigned long>(error));
+		message += L"Windows could not complete the operation. Error: ";
+		message += formatted;
+	}
+
+	MessageBox(GetAncestor(owner, GA_ROOT), message.c_str(), title, MB_OK | MB_ICONWARNING);
+}
+
+void DeleteShellItemsWithFeedback(FileActionHandler *handler, HWND owner,
+	const std::vector<PCIDLIST_ABSOLUTE> &items, bool permanent)
+{
+	HRESULT itemError = S_OK;
+	wil::unique_cotaskmem_string itemName;
+	auto sink = winrt::make_self<FileProgressSink>();
+	sink->SetDeleteFailureObserver([&](IShellItem *item, HRESULT result)
+	{
+		if (!IsOperationError(itemError) && IsOperationError(result))
+		{
+			itemError = result;
+			if (item)
+			{
+				item->GetDisplayName(SIGDN_NORMALDISPLAY, wil::out_param(itemName));
+			}
+		}
+	});
+
+	const auto result = handler->DeleteFiles(owner, items, permanent, false, sink.get());
+	ShowFileOperationError(owner, L"Cannot delete", IsOperationError(itemError) ? itemError : result,
+		itemName ? std::wstring_view(itemName.get()) : std::wstring_view{});
+}
 
 void FileProgressSink::SetPostNewItemObserver(
 	std::function<void(PIDLIST_ABSOLUTE)> postNewItemObserver)
 {
 	m_postNewItemObserver = postNewItemObserver;
+}
+
+void FileProgressSink::SetDeleteFailureObserver(std::function<void(IShellItem *, HRESULT)> observer)
+{
+	m_deleteFailureObserver = std::move(observer);
 }
 
 HRESULT STDMETHODCALLTYPE FileProgressSink::StartOperations()
@@ -20,7 +98,10 @@ HRESULT STDMETHODCALLTYPE FileProgressSink::StartOperations()
 
 HRESULT STDMETHODCALLTYPE FileProgressSink::FinishOperations(HRESULT hrResult)
 {
-	UNREFERENCED_PARAMETER(hrResult);
+	if (m_deleteFailureObserver && IsOperationError(hrResult))
+	{
+		m_deleteFailureObserver(nullptr, hrResult);
+	}
 
 	return S_OK;
 }
@@ -109,9 +190,12 @@ HRESULT STDMETHODCALLTYPE FileProgressSink::PostDeleteItem(DWORD dwFlags, IShell
 	HRESULT hrDelete, IShellItem *psiNewlyCreated)
 {
 	UNREFERENCED_PARAMETER(dwFlags);
-	UNREFERENCED_PARAMETER(psiItem);
-	UNREFERENCED_PARAMETER(hrDelete);
 	UNREFERENCED_PARAMETER(psiNewlyCreated);
+
+	if (m_deleteFailureObserver && IsOperationError(hrDelete))
+	{
+		m_deleteFailureObserver(psiItem, hrDelete);
+	}
 
 	return S_OK;
 }

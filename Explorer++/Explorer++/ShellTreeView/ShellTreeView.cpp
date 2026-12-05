@@ -32,6 +32,7 @@
 #include "PlatformContext.h"
 #include "ResourceLoader.h"
 #include "Runtime.h"
+#include "FileProgressSink.h"
 #include "ShellBrowser/NavigateParams.h"
 #include "ShellBrowser/NavigationEvents.h"
 #include "ShellBrowser/ShellBrowserImpl.h"
@@ -254,6 +255,7 @@ ShellTreeView::ShellTreeView(HWND parent, BrowserWindow *browser, AppServices *a
 		}));
 	m_connections.push_back(bookmarks->bookmarkItemRemovedSignal.AddObserver(
 		[this](const std::wstring &) { RebuildBookmarks(); }));
+	UpdateSelection();
 }
 
 ShellTreeView::~ShellTreeView()
@@ -578,7 +580,7 @@ void ShellTreeView::AddQuickAccessRootItem()
 		}
 	}
 
-	m_quickAccessRootItem = AddRootItem(quickAccessPidl.get(), TVI_FIRST);
+	m_quickAccessRootItem = AddItem(nullptr, quickAccessPidl.get(), TVI_FIRST);
 }
 
 // Typically, something like SHParseDisplayName() will fail if the item doesn't exist. However,
@@ -612,7 +614,6 @@ void ShellTreeView::AddShellNamespaceRootItem()
 	{
 		m_computerRootItem = AddItem(nullptr, computerPidl.get());
 		assert(m_computerRootItem);
-		TreeView_Expand(m_hTreeView, m_computerRootItem, TVE_EXPAND);
 	}
 	else
 	{
@@ -1687,8 +1688,11 @@ void ShellTreeView::DeleteSelectedItem(bool permanent)
 	HTREEITEM item = TreeView_GetSelection(m_hTreeView);
 	auto pidl = GetNodePidl(item);
 
-	m_appServices->GetFileActionHandler()->DeleteFiles(m_hTreeView, { pidl.get() }, permanent,
-		false);
+	if (pidl)
+	{
+		DeleteShellItemsWithFeedback(m_appServices->GetFileActionHandler(), m_hTreeView, { pidl.get() },
+			permanent);
+	}
 }
 
 bool ShellTreeView::OnBeginLabelEdit(const NMTVDISPINFO *dispInfo)
@@ -1749,7 +1753,12 @@ bool ShellTreeView::OnEndLabelEdit(const NMTVDISPINFO *dispInfo)
 	hr = parent->SetNameOf(m_hTreeView, child, dispInfo->item.pszText, SHGDN_INFOLDER,
 		wil::out_param(newChild));
 
-	if (FAILED(hr) || hr == S_FALSE || !newChild)
+	if (FAILED(hr))
+	{
+		ShowFileOperationError(m_hTreeView, L"Cannot rename", hr);
+		return false;
+	}
+	if (hr == S_FALSE || !newChild)
 	{
 		return false;
 	}

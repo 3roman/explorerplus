@@ -58,9 +58,10 @@ BOOL FileActionHandlerImpl::RenameFiles(const std::vector<RenamedItem> &itemList
 }
 
 HRESULT FileActionHandlerImpl::DeleteFiles(HWND hwnd,
-	const std::vector<PCIDLIST_ABSOLUTE> &deletedItems, bool permanent, bool silent)
+	const std::vector<PCIDLIST_ABSOLUTE> &deletedItems, bool permanent, bool silent,
+	IFileOperationProgressSink *progressSink)
 {
-	HRESULT hr = FileOperations::DeleteFiles(hwnd, deletedItems, permanent, silent);
+	HRESULT hr = FileOperations::DeleteFiles(hwnd, deletedItems, permanent, silent, progressSink);
 
 	if (SUCCEEDED(hr))
 	{

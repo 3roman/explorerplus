@@ -6,12 +6,22 @@
 
 #include "../Helper/WinRTBaseWrapper.h"
 #include <functional>
+#include <string_view>
+#include <vector>
+
+class FileActionHandler;
+
+void ShowFileOperationError(HWND owner, const wchar_t *title, HRESULT error,
+	std::wstring_view itemName = {});
+void DeleteShellItemsWithFeedback(FileActionHandler *handler, HWND owner,
+	const std::vector<PCIDLIST_ABSOLUTE> &items, bool permanent);
 
 class FileProgressSink :
 	public winrt::implements<FileProgressSink, IFileOperationProgressSink, winrt::non_agile>
 {
 public:
 	void SetPostNewItemObserver(std::function<void(PIDLIST_ABSOLUTE)> postNewItemObserver);
+	void SetDeleteFailureObserver(std::function<void(IShellItem *, HRESULT)> observer);
 
 	HRESULT STDMETHODCALLTYPE StartOperations() override;
 	HRESULT STDMETHODCALLTYPE FinishOperations(HRESULT hrResult) override;
@@ -44,4 +54,5 @@ public:
 
 private:
 	std::function<void(PIDLIST_ABSOLUTE)> m_postNewItemObserver;
+	std::function<void(IShellItem *, HRESULT)> m_deleteFailureObserver;
 };
