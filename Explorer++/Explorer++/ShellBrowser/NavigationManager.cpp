@@ -29,6 +29,8 @@ NavigationManager::~NavigationManager() = default;
 
 void NavigationManager::StartNavigation(const NavigateParams &navigateParams)
 {
+	// A late result must not replace the user's newest destination.
+	m_scopedStopSource = std::make_unique<ScopedStopSource>();
 	auto navigationRequest = std::make_unique<NavigationRequest>(m_shellBrowser, m_navigationEvents,
 		static_cast<NavigationRequestDelegate *>(this), m_shellEnumerator, m_enumerationExecutor,
 		m_originalExecutor, navigateParams, m_scopedStopSource->GetToken());
@@ -59,7 +61,7 @@ void NavigationManager::OnEnumerationFailed(NavigationRequest *request)
 
 void NavigationManager::OnEnumerationStopped(NavigationRequest *request)
 {
-	if (!m_anyNavigationsCommitted)
+	if (!m_anyNavigationsCommitted && request == MaybeGetLatestPendingNavigation())
 	{
 		CommitNavigation(request);
 		return;
@@ -162,15 +164,10 @@ size_t NavigationManager::GetNumActiveNavigations() const
 bool NavigationManager::ActiveNavigationFilter(
 	const std::unique_ptr<NavigationRequest> &pendingNavigation) const
 {
-	if (!m_anyNavigationsCommitted)
-	{
-		// In this case, any pending navigation has the ability to commit, so every pending
-		// navigation is considered active.
-		return true;
-	}
-
-	// Typically, only navigations that haven't been stopped are considered active.
-	return !pendingNavigation->Stopped();
+	// A manually stopped initial request can still show its partial result, but a superseded
+	// request cannot commit even when there is no previous folder.
+	return !pendingNavigation->Stopped()
+		|| (!m_anyNavigationsCommitted && pendingNavigation.get() == MaybeGetLatestPendingNavigation());
 }
 
 bool NavigationManager::HasAnyActiveNavigations() const

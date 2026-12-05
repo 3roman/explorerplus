@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "ItemData.h"
 #include "NavigateParams.h"
 #include "../Helper/Pidl.h"
 #include "../Helper/WeakPtr.h"
@@ -50,7 +51,7 @@ public:
 
 	// This will return the set of enumerated items, to be used when the navigation is in the
 	// `WillCommit` or `Committed` state.
-	const std::vector<PidlChild> &GetItems() const;
+	const std::vector<ShellBrowserItem> &GetItems() const;
 
 	// Indicates whether the enumeration process was stopped early. Note that this is independent of
 	// whether the navigation is ultimately committed or cancelled. That is, it's up to the caller
@@ -76,7 +77,7 @@ private:
 	std::stop_token m_stopToken;
 
 	State m_state = State::NotStarted;
-	std::vector<PidlChild> m_items;
+	std::vector<ShellBrowserItem> m_items;
 
 	WeakPtrFactory<NavigationRequest> m_weakPtrFactory{ this };
 };

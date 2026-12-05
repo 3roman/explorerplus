@@ -200,42 +200,23 @@ removes it if it does. */
 std::wstring ProcessItemFileName(const BasicItemInfo_t &itemInfo,
 	const GlobalFolderSettings &globalFolderSettings)
 {
-	BOOL bHideExtension = FALSE;
-	TCHAR *pExt = nullptr;
+	return ProcessItemFileName(itemInfo.szDisplayName, itemInfo.wfd.dwFileAttributes,
+		globalFolderSettings);
+}
 
-	if (globalFolderSettings.hideLinkExtension
-		&& ((itemInfo.wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != FILE_ATTRIBUTE_DIRECTORY))
+std::wstring ProcessItemFileName(const wchar_t *displayName, DWORD attributes,
+	const GlobalFolderSettings &globalFolderSettings)
+{
+	if (WI_IsFlagClear(attributes, FILE_ATTRIBUTE_DIRECTORY) && displayName[0] != L'.'
+		&& (!globalFolderSettings.showExtensions || globalFolderSettings.hideLinkExtension))
 	{
-		pExt = PathFindExtension(itemInfo.szDisplayName);
-
-		if (*pExt != '\0')
+		const auto *extension = PathFindExtension(displayName);
+		if (!globalFolderSettings.showExtensions || lstrcmpi(extension, L".lnk") == 0)
 		{
-			if (lstrcmpi(pExt, _T(".lnk")) == 0)
-			{
-				bHideExtension = TRUE;
-			}
+			return std::wstring(displayName, extension);
 		}
 	}
-
-	/* We'll hide the extension, provided it is meant
-	to be hidden, and the filename does not begin with
-	a period, and the item is not a directory. */
-	if ((!globalFolderSettings.showExtensions || bHideExtension) && itemInfo.szDisplayName[0] != '.'
-		&& (itemInfo.wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != FILE_ATTRIBUTE_DIRECTORY)
-	{
-		TCHAR szDisplayName[MAX_PATH];
-
-		StringCchCopy(szDisplayName, std::size(szDisplayName), itemInfo.szDisplayName);
-
-		/* Strip the extension. */
-		PathRemoveExtension(szDisplayName);
-
-		return szDisplayName;
-	}
-	else
-	{
-		return itemInfo.szDisplayName;
-	}
+	return displayName;
 }
 
 std::wstring GetTypeColumnText(const BasicItemInfo_t &itemInfo)

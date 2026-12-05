@@ -4,8 +4,30 @@
 
 #pragma once
 
+#include "../Helper/Pidl.h"
 #include "../Helper/ShellHelper.h"
 #include <wil/resource.h>
+#include <optional>
+
+struct ShellBrowserItem
+{
+	PidlAbsolute pidlComplete;
+	PidlChild pridl;
+	WIN32_FIND_DATA wfd = {};
+	bool isFindDataValid = false;
+	std::wstring parsingName;
+	std::wstring displayName;
+	std::wstring editingName;
+	// Drive identity is needed to remove an ejected drive from the list.
+	BOOL bDrive = FALSE;
+	TCHAR szDrive[4] = {};
+	// Used when manually rearranging items.
+	int iRelativeSort = 0;
+};
+
+bool IsRecycleBinDirectory(PCIDLIST_ABSOLUTE directory);
+std::optional<ShellBrowserItem> ReadShellBrowserItem(IShellFolder *shellFolder,
+	PCIDLIST_ABSOLUTE directory, PCITEMID_CHILD child, bool isRecycleBin);
 
 struct BasicItemInfo_t
 {

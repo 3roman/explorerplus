@@ -37,44 +37,44 @@ int CALLBACK ShellBrowserImpl::SortStub(LPARAM lParam1, LPARAM lParam2, LPARAM l
 int CALLBACK ShellBrowserImpl::Sort(int InternalIndex1, int InternalIndex2) const
 {
 	int comparisonResult = 0;
-
-	BasicItemInfo_t basicItemInfo1 = getBasicItemInfo(InternalIndex1);
-	BasicItemInfo_t basicItemInfo2 = getBasicItemInfo(InternalIndex2);
-
-	bool isFolder1 = ((basicItemInfo1.wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-						 == FILE_ATTRIBUTE_DIRECTORY)
-		? true
-		: false;
-	bool isFolder2 = ((basicItemInfo2.wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-						 == FILE_ATTRIBUTE_DIRECTORY)
-		? true
-		: false;
+	const auto &item1 = m_itemInfoMap.at(InternalIndex1);
+	const auto &item2 = m_itemInfoMap.at(InternalIndex2);
+	const auto &settings = m_config->globalFolderSettings;
+	const bool isFolder1 = WI_IsFlagSet(item1.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY);
+	const bool isFolder2 = WI_IsFlagSet(item2.wfd.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY);
+	const auto compareNames = [&settings](const wchar_t *left, const wchar_t *right)
+	{
+		return settings.useNaturalSortOrder ? StrCmpLogicalW(left, right) : StrCmpIW(left, right);
+	};
 
 	/* Folders will by default be sorted separately from files,
 	except in the recycle bin. */
-	if (!m_config->globalFolderSettings.displayMixedFilesAndFolders && isFolder1 && !isFolder2
-		&& !CompareVirtualFolders(CSIDL_BITBUCKET))
+	if (!settings.displayMixedFilesAndFolders && !m_directoryState.isRecycleBin
+		&& isFolder1 != isFolder2)
 	{
-		comparisonResult = -1;
+		comparisonResult = isFolder1 ? -1 : 1;
 	}
-	else if (!m_config->globalFolderSettings.displayMixedFilesAndFolders && !isFolder1 && isFolder2
-		&& !CompareVirtualFolders(CSIDL_BITBUCKET))
+	else if (m_folderSettings.sortMode == SortMode::Name && !item1.bDrive && !item2.bDrive)
 	{
-		comparisonResult = 1;
+		const auto name1 = ProcessItemFileName(item1.displayName.c_str(), item1.wfd.dwFileAttributes,
+			settings);
+		const auto name2 = ProcessItemFileName(item2.displayName.c_str(), item2.wfd.dwFileAttributes,
+			settings);
+		comparisonResult = compareNames(name1.c_str(), name2.c_str());
+	}
+	else if (m_folderSettings.sortMode == SortMode::Tags)
+	{
+		auto *tags = m_appServices->GetTagStore();
+		const auto &left = tags->GetText(item1.parsingName);
+		const auto &right = tags->GetText(item2.parsingName);
+		comparisonResult = StrCmpLogicalW(left.c_str(), right.c_str());
 	}
 	else
 	{
+		const auto basicItemInfo1 = getBasicItemInfo(InternalIndex1);
+		const auto basicItemInfo2 = getBasicItemInfo(InternalIndex2);
 		switch (m_folderSettings.sortMode)
 		{
-		case SortMode::Tags:
-		{
-			auto *tags = m_appServices->GetTagStore();
-			const auto &left = tags->GetText(m_itemInfoMap.at(InternalIndex1).parsingName);
-			const auto &right = tags->GetText(m_itemInfoMap.at(InternalIndex2).parsingName);
-			comparisonResult = StrCmpLogicalW(left.c_str(), right.c_str());
-			break;
-		}
-
 		case SortMode::Name:
 			comparisonResult =
 				SortByName(basicItemInfo1, basicItemInfo2, m_config->globalFolderSettings);
@@ -373,15 +373,7 @@ int CALLBACK ShellBrowserImpl::Sort(int InternalIndex1, int InternalIndex2) cons
 	{
 		/* By default, items that are equal will be sub-sorted
 		by their display names. */
-		if (m_config->globalFolderSettings.useNaturalSortOrder)
-		{
-			comparisonResult =
-				StrCmpLogicalW(basicItemInfo1.szDisplayName, basicItemInfo2.szDisplayName);
-		}
-		else
-		{
-			comparisonResult = StrCmpIW(basicItemInfo1.szDisplayName, basicItemInfo2.szDisplayName);
-		}
+		comparisonResult = compareNames(item1.displayName.c_str(), item2.displayName.c_str());
 	}
 
 	if (m_folderSettings.sortDirection == SortDirection::Descending)

@@ -70,6 +70,8 @@ std::wstring GetNameColumnText(const BasicItemInfo_t &itemInfo,
 	const GlobalFolderSettings &globalFolderSettings);
 std::wstring ProcessItemFileName(const BasicItemInfo_t &itemInfo,
 	const GlobalFolderSettings &globalFolderSettings);
+std::wstring ProcessItemFileName(const wchar_t *displayName, DWORD attributes,
+	const GlobalFolderSettings &globalFolderSettings);
 std::wstring GetTypeColumnText(const BasicItemInfo_t &itemInfo);
 std::wstring GetTimeColumnText(const BasicItemInfo_t &itemInfo, TimeType timeType,
 	const GlobalFolderSettings &globalFolderSettings);

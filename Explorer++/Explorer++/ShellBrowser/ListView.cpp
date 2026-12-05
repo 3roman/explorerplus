@@ -1790,37 +1790,34 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 	{
 	case CDDS_PREPAINT:
 	{
-		m_remarkPaintColumn = -1;
-		m_tagsPaintColumn = -1;
-		if (m_folderSettings.viewMode == ViewMode::Details && !IsHighContrastEnabled())
-		{
-			auto column = GetColumnIndexByType(ColumnType::Remark);
-			m_tagsPaintColumn = GetColumnIndexByType(ColumnType::Tags).value_or(-1);
-			if (column)
-			{
-				m_remarkPaintColumn = *column;
-				const auto background = ListView_GetBkColor(m_listView);
-				const int brightness = 299 * GetRValue(background) + 587 * GetGValue(background)
-					+ 114 * GetBValue(background);
-				m_remarkPaintColor = brightness < 128000 ? RGB(193, 155, 255) : RGB(146, 79, 247);
-			}
-		}
+		m_detailsColorEnabled = m_folderSettings.viewMode == ViewMode::Details
+			&& IsWindowEnabled(m_listView) && !IsHighContrastEnabled();
+		m_remarkPaintColumn = m_detailsColorEnabled
+			? GetColumnIndexByType(ColumnType::Remark).value_or(-1)
+			: -1;
+		m_tagsPaintColumn =
+			m_detailsColorEnabled ? GetColumnIndexByType(ColumnType::Tags).value_or(-1) : -1;
 		return CDRF_NOTIFYITEMDRAW;
 	}
 
 	case CDDS_ITEMPREPAINT:
 	{
-		const auto &itemInfo =
-			GetItemByIndex(static_cast<int>(listViewCustomDraw->nmcd.dwItemSpec));
-		const bool colorRemark = m_remarkPaintColumn >= 0
-			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState, CDIS_SELECTED | CDIS_DISABLED)
-			&& !m_appServices->GetRemarkStore()->Get(itemInfo.parsingName).empty();
-		const bool drawTags = m_tagsPaintColumn > 0
-			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState,
-				CDIS_SELECTED | CDIS_DISABLED | CDIS_HOT)
-			&& !m_appServices->GetTagStore()->GetTags(itemInfo.parsingName).empty();
-		const auto drawFlags = (colorRemark ? CDRF_NOTIFYSUBITEMDRAW : 0)
-			| (drawTags ? CDRF_NOTIFYPOSTPAINT : 0);
+		const int row = static_cast<int>(listViewCustomDraw->nmcd.dwItemSpec);
+		const auto &itemInfo = GetItemByIndex(row);
+		const bool customDetailsText = m_detailsColorEnabled
+			&& !ListView_GetItemState(m_listView, row, LVIS_SELECTED);
+		if (customDetailsText)
+		{
+			const auto &tags = m_appServices->GetTagStore()->GetTags(itemInfo.parsingName);
+			if (!tags.empty())
+			{
+				// Use the first displayed tag, independent of column visibility or order.
+				listViewCustomDraw->clrText = tags.front()->color;
+				const bool drawSwatches = m_tagsPaintColumn > 0
+					&& !WI_IsFlagSet(listViewCustomDraw->nmcd.uItemState, CDIS_HOT);
+				return CDRF_NEWFONT | (drawSwatches ? CDRF_NOTIFYPOSTPAINT : 0);
+			}
+		}
 
 		for (const auto &colorRule : m_appServices->GetColorRuleModel()->GetItems())
 		{
@@ -1857,26 +1854,25 @@ LRESULT ShellBrowserImpl::OnListViewCustomDraw(NMLVCUSTOMDRAW *listViewCustomDra
 
 			if (matchedFileName && matchedAttributes)
 			{
-				listViewCustomDraw->clrText = colorRule->GetColor();
-				return drawFlags | CDRF_NEWFONT;
+				m_rowRulePaintColor = colorRule->GetColor();
+				const bool defaultRemark = m_remarkPaintColumn >= 0 && customDetailsText;
+				listViewCustomDraw->clrText = defaultRemark && m_remarkPaintColumn == 0
+					? ListView_GetTextColor(m_listView)
+					: m_rowRulePaintColor;
+				return CDRF_NEWFONT | (defaultRemark ? CDRF_NOTIFYSUBITEMDRAW : 0);
 			}
 		}
-		return drawFlags;
+		return CDRF_DODEFAULT;
 	}
 
 	case CDDS_ITEMPREPAINT | CDDS_SUBITEM:
-		if (listViewCustomDraw->iSubItem == m_remarkPaintColumn
-			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState, CDIS_SELECTED | CDIS_DISABLED))
-		{
-			listViewCustomDraw->clrText = m_remarkPaintColor;
-			return CDRF_NEWFONT;
-		}
-		break;
+		listViewCustomDraw->clrText = listViewCustomDraw->iSubItem == m_remarkPaintColumn
+			? ListView_GetTextColor(m_listView)
+			: m_rowRulePaintColor;
+		return CDRF_NEWFONT;
 
 	case CDDS_ITEMPOSTPAINT:
-		if (m_tagsPaintColumn > 0
-			&& !WI_IsAnyFlagSet(listViewCustomDraw->nmcd.uItemState,
-				CDIS_SELECTED | CDIS_DISABLED | CDIS_HOT))
+		if (m_tagsPaintColumn > 0)
 		{
 			DrawTagCell(listViewCustomDraw);
 		}

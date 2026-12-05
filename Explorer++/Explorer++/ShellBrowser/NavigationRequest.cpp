@@ -10,6 +10,7 @@
 #include "ShellBrowser.h"
 #include "ShellEnumerator.h"
 #include "../Helper/ShellHelper.h"
+#include <wil/com.h>
 
 NavigationRequest::NavigationRequest(const ShellBrowser *shellBrowser,
 	NavigationEvents *navigationEvents, NavigationRequestDelegate *delegate,
@@ -79,7 +80,7 @@ const ShellBrowser *NavigationRequest::GetShellBrowser() const
 	return m_shellBrowser;
 }
 
-const std::vector<PidlChild> &NavigationRequest::GetItems() const
+const std::vector<ShellBrowserItem> &NavigationRequest::GetItems() const
 {
 	return m_items;
 }
@@ -129,12 +130,38 @@ concurrencpp::null_result NavigationRequest::StartInternal(WeakPtr<NavigationReq
 		navigateParams.pidl = targetPidl;
 	}
 
-	std::vector<PidlChild> items;
+	std::vector<PidlChild> itemPidls;
 	hr = shellEnumerator->EnumerateDirectory(navigateParams.pidl.Raw(),
 		ShellItemFilter::ItemType::FoldersAndFiles,
 		showHidden ? ShellItemFilter::HiddenItemPolicy::Include
 				   : ShellItemFilter::HiddenItemPolicy::Exclude,
-		items, stopToken);
+		itemPidls, stopToken);
+
+	std::vector<ShellBrowserItem> items;
+	if (SUCCEEDED(hr) && !itemPidls.empty() && !stopToken.stop_requested())
+	{
+		// Keep the Shell interface on this worker. Only the prepared values go back to the UI.
+		auto directory = navigateParams.pidl.Raw();
+		wil::com_ptr_nothrow<IShellFolder> folder;
+		hr = SHBindToObject(nullptr, directory, nullptr, IID_PPV_ARGS(&folder));
+		if (SUCCEEDED(hr))
+		{
+			const bool isRecycleBin = IsRecycleBinDirectory(directory);
+			items.reserve(itemPidls.size());
+			for (const auto &pidl : itemPidls)
+			{
+				if (stopToken.stop_requested())
+				{
+					break;
+				}
+				if (auto item = ReadShellBrowserItem(folder.get(), directory, pidl.Raw(), isRecycleBin))
+				{
+					items.push_back(std::move(*item));
+				}
+			}
+		}
+	}
+	itemPidls.clear();
 
 	co_await concurrencpp::resume_on(originalExecutor);
 
@@ -143,8 +170,8 @@ concurrencpp::null_result NavigationRequest::StartInternal(WeakPtr<NavigationReq
 		co_return;
 	}
 
-	weakSelf->m_navigateParams = navigateParams;
-	weakSelf->m_items = items;
+	weakSelf->m_navigateParams = std::move(navigateParams);
+	weakSelf->m_items = std::move(items);
 	weakSelf->SetState(State::EnumerationFinished);
 
 	if (stopToken.stop_requested())

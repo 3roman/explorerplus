@@ -274,8 +274,8 @@ void ShellBrowserImpl::UpdateItem(PCIDLIST_ABSOLUTE pidl, PCIDLIST_ABSOLUTE upda
 		return;
 	}
 
-	auto itemInfo =
-		GetItemInformation(shellFolder.get(), m_directoryState.pidlDirectory.Raw(), pidlChild);
+	auto itemInfo = ReadShellBrowserItem(shellFolder.get(), m_directoryState.pidlDirectory.Raw(),
+		pidlChild, m_directoryState.isRecycleBin);
 
 	if (!itemInfo)
 	{

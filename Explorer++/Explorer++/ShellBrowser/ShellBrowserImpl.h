@@ -9,6 +9,7 @@
 #include "Columns.h"
 #include "DirectoryWatcher.h"
 #include "FolderSettings.h"
+#include "ItemData.h"
 #include "MainFontSetter.h"
 #include "NavigationManager.h"
 #include "ScopedBrowserCommandTarget.h"
@@ -44,7 +45,6 @@
 
 class AcceleratorManager;
 class AppServices;
-struct BasicItemInfo_t;
 class BrowserWindow;
 class ClipboardStore;
 struct Config;
@@ -174,31 +174,7 @@ protected:
 	const NavigationManager *GetNavigationManager() const override;
 
 private:
-	struct ItemInfo_t
-	{
-		PidlAbsolute pidlComplete;
-		PidlChild pridl;
-		WIN32_FIND_DATA wfd;
-		bool isFindDataValid;
-		std::wstring parsingName;
-		std::wstring displayName;
-		std::wstring editingName;
-
-		/* These are only used for drives. They are
-		needed for when a drive is removed from the
-		system, in which case the drive name is needed
-		so that the removed drive can be found. */
-		BOOL bDrive;
-		TCHAR szDrive[4];
-
-		/* Used for temporary sorting in details mode (i.e.
-		when items need to be rearranged). */
-		int iRelativeSort;
-
-		ItemInfo_t() : wfd({}), isFindDataValid(false), bDrive(FALSE)
-		{
-		}
-	};
+	using ItemInfo_t = ShellBrowserItem;
 
 	struct AwaitingAdd_t
 	{
@@ -300,6 +276,7 @@ private:
 		PidlAbsolute pidlDirectory;
 		std::wstring directory;
 		bool virtualFolder = false;
+		bool isRecycleBin = false;
 		int itemIDCounter = 0;
 
 		/* Stores information on files that have
@@ -370,8 +347,6 @@ private:
 
 	/* Browsing support. */
 	void OnNavigationStarted(const NavigationRequest *request);
-	static std::optional<ItemInfo_t> GetItemInformation(IShellFolder *shellFolder,
-		PCIDLIST_ABSOLUTE pidlDirectory, PCITEMID_CHILD pidlChild);
 	void ChangeFolders(const PidlAbsolute &directory);
 	void PrepareToChangeFolders();
 	void ClearPendingResults();
@@ -379,17 +354,12 @@ private:
 	void ResetFolderState();
 	void OnNavigationWillCommit(const NavigationRequest *request);
 	void OnNavigationComitted(const NavigationRequest *request);
-	void AddNavigationItems(const NavigationRequest *request,
-		const std::vector<PidlChild> &itemPidls);
-	std::vector<ItemInfo_t> GetItemInformationFromPidls(const NavigationRequest *request,
-		const std::vector<PidlChild> &itemPidls);
+	void AddNavigationItems(const std::vector<ItemInfo_t> &items);
 	void InsertAwaitingItems();
 	BOOL IsFileFiltered(const ItemInfo_t &itemInfo) const;
 	std::optional<int> AddItemInternal(IShellFolder *shellFolder, PCIDLIST_ABSOLUTE pidlDirectory,
 		PCITEMID_CHILD pidlChild, int itemIndex, BOOL setPosition);
-	int AddItemInternal(int itemIndex, const ItemInfo_t &itemInfo, BOOL setPosition);
-	static HRESULT ExtractFindDataUsingPropertyStore(IShellFolder *shellFolder,
-		PCITEMID_CHILD pidlChild, WIN32_FIND_DATA &output);
+	int AddItemInternal(int itemIndex, ItemInfo_t itemInfo, BOOL setPosition);
 	std::vector<PidlAbsolute> GetItemsToSelectAfterNavigation(const NavigationRequest *request);
 	void SetViewModeInternal(ViewMode viewMode);
 	void SetFirstColumnTextToCallback();
@@ -707,7 +677,8 @@ private:
 	std::wstring m_remarkPath;
 	int m_remarkPaintColumn = -1;
 	int m_tagsPaintColumn = -1;
-	COLORREF m_remarkPaintColor = 0;
+	COLORREF m_rowRulePaintColor = 0;
+	bool m_detailsColorEnabled = false;
 
 	// Shell window integration
 	winrt::com_ptr<IShellWindows> m_shellWindows;

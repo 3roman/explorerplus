@@ -50,7 +50,7 @@ HRESULT ShellEnumeratorImpl::EnumerateDirectory(PCIDLIST_ABSOLUTE pidlDirectory,
 	while (!stopToken.stop_requested()
 		&& enumerator->Next(1, wil::out_param(pidlItem), &numFetched) == S_OK && (numFetched == 1))
 	{
-		outputItems.emplace_back(pidlItem.get());
+		outputItems.emplace_back(pidlItem.release(), Pidl::takeOwnership);
 	}
 
 	return S_OK;

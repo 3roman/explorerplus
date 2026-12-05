@@ -61,7 +61,7 @@ void ShellBrowserImpl::RefreshTags()
 	{
 		SortFolder();
 	}
-	if (m_folderSettings.viewMode == ViewMode::Details && GetColumnIndexByType(ColumnType::Tags))
+	if (m_folderSettings.viewMode == ViewMode::Details)
 	{
 		InvalidateRect(m_listView, nullptr, FALSE);
 	}
@@ -100,7 +100,7 @@ bool ShellBrowserImpl::DrawTagCell(NMLVCUSTOMDRAW *draw)
 	IntersectClipRect(dc, fill.left, fill.top, fill.right, fill.bottom);
 	FillRect(dc, &fill, backgroundBrush.get());
 	SetBkMode(dc, TRANSPARENT);
-	SetTextColor(dc, draw->clrText);
+	SetTextColor(dc, tags.front()->color);
 	auto &dpi = DpiCompatibility::GetInstance();
 	const int dot = dpi.ScaleValue(m_listView, 7);
 	const int gap = dpi.ScaleValue(m_listView, 5);

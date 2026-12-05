@@ -28,6 +28,12 @@
 #include <propvarutil.h>
 #include <list>
 
+namespace
+{
+HRESULT ExtractFindDataUsingPropertyStore(IShellFolder *shellFolder, PCITEMID_CHILD pidlChild,
+	WIN32_FIND_DATA &output);
+}
+
 void ShellBrowserImpl::OnNavigationStarted(const NavigationRequest *request)
 {
 	CHECK(request->GetShellBrowser() == this);
@@ -52,6 +58,7 @@ void ShellBrowserImpl::ChangeFolders(const PidlAbsolute &directory)
 	m_directoryState.pidlDirectory = directory;
 	m_directoryState.directory = GetDisplayNameWithFallback(directory.Raw(), SHGDN_FORPARSING);
 	m_directoryState.virtualFolder = isVirtualFolder;
+	m_directoryState.isRecycleBin = isVirtualFolder && IsRecycleBinDirectory(directory.Raw());
 
 	SetActiveColumnSet();
 	VerifySortMode();
@@ -247,20 +254,21 @@ HRESULT ShellBrowserImpl::RegisterShellWindow(PCIDLIST_ABSOLUTE pidl)
 std::optional<int> ShellBrowserImpl::AddItemInternal(IShellFolder *shellFolder,
 	PCIDLIST_ABSOLUTE pidlDirectory, PCITEMID_CHILD pidlChild, int itemIndex, BOOL setPosition)
 {
-	auto itemInfo = GetItemInformation(shellFolder, pidlDirectory, pidlChild);
+	auto itemInfo =
+		ReadShellBrowserItem(shellFolder, pidlDirectory, pidlChild, m_directoryState.isRecycleBin);
 
 	if (!itemInfo)
 	{
 		return std::nullopt;
 	}
 
-	return AddItemInternal(itemIndex, *itemInfo, setPosition);
+	return AddItemInternal(itemIndex, std::move(*itemInfo), setPosition);
 }
 
-int ShellBrowserImpl::AddItemInternal(int itemIndex, const ItemInfo_t &itemInfo, BOOL setPosition)
+int ShellBrowserImpl::AddItemInternal(int itemIndex, ItemInfo_t itemInfo, BOOL setPosition)
 {
 	int itemId = GenerateUniqueItemId();
-	m_itemInfoMap.insert({ itemId, itemInfo });
+	m_itemInfoMap.try_emplace(itemId, std::move(itemInfo));
 
 	AwaitingAdd_t awaitingAdd;
 
@@ -283,23 +291,28 @@ int ShellBrowserImpl::AddItemInternal(int itemIndex, const ItemInfo_t &itemInfo,
 	return itemId;
 }
 
-std::optional<ShellBrowserImpl::ItemInfo_t> ShellBrowserImpl::GetItemInformation(
-	IShellFolder *shellFolder, PCIDLIST_ABSOLUTE pidlDirectory, PCITEMID_CHILD pidlChild)
+bool IsRecycleBinDirectory(PCIDLIST_ABSOLUTE directory)
 {
-	ItemInfo_t itemInfo;
+	unique_pidl_absolute recycleBin;
+	const HRESULT hr = SHGetKnownFolderIDList(FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT, nullptr,
+		wil::out_param(recycleBin));
+	return SUCCEEDED(hr) && ArePidlsEquivalent(directory, recycleBin.get());
+}
 
+std::optional<ShellBrowserItem> ReadShellBrowserItem(IShellFolder *shellFolder,
+	PCIDLIST_ABSOLUTE pidlDirectory, PCITEMID_CHILD pidlChild, bool isRecycleBin)
+{
+	ShellBrowserItem itemInfo;
 	itemInfo.pidlComplete = PidlAbsolute(ILCombine(pidlDirectory, pidlChild), Pidl::takeOwnership);
 	itemInfo.pridl = pidlChild;
 
-	std::wstring parsingName;
-	HRESULT hr = GetDisplayName(shellFolder, pidlChild, SHGDN_FORPARSING, parsingName);
+	HRESULT hr = GetDisplayName(shellFolder, pidlChild, SHGDN_FORPARSING, itemInfo.parsingName);
 
 	if (FAILED(hr))
 	{
 		return std::nullopt;
 	}
 
-	itemInfo.parsingName = parsingName;
 
 	ULONG attributes = SFGAO_FOLDER | SFGAO_FILESYSTEM;
 	PCITEMID_CHILD items[] = { pidlChild };
@@ -311,12 +324,6 @@ std::optional<ShellBrowserImpl::ItemInfo_t> ShellBrowserImpl::GetItemInformation
 	}
 
 	SHGDNF displayNameFlags = SHGDN_INFOLDER;
-
-	unique_pidl_absolute recycleBinPidl;
-	hr = SHGetKnownFolderIDList(FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT, nullptr,
-		wil::out_param(recycleBinPidl));
-
-	bool isRecycleBin = SUCCEEDED(hr) && ArePidlsEquivalent(pidlDirectory, recycleBinPidl.get());
 
 	// SHGDN_INFOLDER | SHGDN_FORPARSING is used to ensure that the name retrieved for a filesystem
 	// file contains an extension, even if extensions are hidden in Windows Explorer. When using
@@ -330,37 +337,32 @@ std::optional<ShellBrowserImpl::ItemInfo_t> ShellBrowserImpl::GetItemInformation
 		WI_SetFlag(displayNameFlags, SHGDN_FORPARSING);
 	}
 
-	std::wstring displayName;
-	hr = GetDisplayName(shellFolder, pidlChild, displayNameFlags, displayName);
+	hr = GetDisplayName(shellFolder, pidlChild, displayNameFlags, itemInfo.displayName);
 
 	if (FAILED(hr))
 	{
 		return std::nullopt;
 	}
 
-	itemInfo.displayName = displayName;
-
-	std::wstring editingName;
-	hr = GetDisplayName(shellFolder, pidlChild, SHGDN_INFOLDER | SHGDN_FOREDITING, editingName);
+	hr = GetDisplayName(shellFolder, pidlChild, SHGDN_INFOLDER | SHGDN_FOREDITING,
+		itemInfo.editingName);
 
 	if (FAILED(hr))
 	{
 		return std::nullopt;
 	}
 
-	itemInfo.editingName = editingName;
-
-	if (PathIsRoot(parsingName.c_str()))
+	if (PathIsRoot(itemInfo.parsingName.c_str()))
 	{
 		itemInfo.bDrive = TRUE;
-		StringCchCopy(itemInfo.szDrive, std::size(itemInfo.szDrive), parsingName.c_str());
+		StringCchCopy(itemInfo.szDrive, std::size(itemInfo.szDrive), itemInfo.parsingName.c_str());
 	}
 	else
 	{
 		itemInfo.bDrive = FALSE;
 	}
 
-	WIN32_FIND_DATA wfd;
+	WIN32_FIND_DATA wfd = {};
 	hr = SHGetDataFromIDList(shellFolder, pidlChild, SHGDFIL_FINDDATA, &wfd, sizeof(wfd));
 
 	if (FAILED(hr))
@@ -376,7 +378,7 @@ std::optional<ShellBrowserImpl::ItemInfo_t> ShellBrowserImpl::GetItemInformation
 	else
 	{
 		StringCchCopy(itemInfo.wfd.cFileName, std::size(itemInfo.wfd.cFileName),
-			displayName.c_str());
+			itemInfo.displayName.c_str());
 
 		if (WI_IsFlagSet(attributes, SFGAO_FOLDER))
 		{
@@ -387,7 +389,9 @@ std::optional<ShellBrowserImpl::ItemInfo_t> ShellBrowserImpl::GetItemInformation
 	return itemInfo;
 }
 
-HRESULT ShellBrowserImpl::ExtractFindDataUsingPropertyStore(IShellFolder *shellFolder,
+namespace
+{
+HRESULT ExtractFindDataUsingPropertyStore(IShellFolder *shellFolder,
 	PCITEMID_CHILD pidlChild, WIN32_FIND_DATA &output)
 {
 	wil::com_ptr_nothrow<IPropertyStoreFactory> factory;
@@ -418,7 +422,7 @@ HRESULT ShellBrowserImpl::ExtractFindDataUsingPropertyStore(IShellFolder *shellF
 
 	if (PropVariantGetElementCount(findDataProp) != sizeof(WIN32_FIND_DATA))
 	{
-		return hr;
+		return E_FAIL;
 	}
 
 	WIN32_FIND_DATA wfd;
@@ -432,6 +436,7 @@ HRESULT ShellBrowserImpl::ExtractFindDataUsingPropertyStore(IShellFolder *shellF
 	output = wfd;
 
 	return hr;
+}
 }
 
 void ShellBrowserImpl::OnNavigationWillCommit(const NavigationRequest *request)
@@ -458,18 +463,17 @@ void ShellBrowserImpl::OnNavigationComitted(const NavigationRequest *request)
 
 	StartDirectoryMonitoring();
 
-	AddNavigationItems(request, request->GetItems());
+	AddNavigationItems(request->GetItems());
 	SelectItems(GetItemsToSelectAfterNavigation(request));
 
 	SetNavigationState(NavigationState::Committed);
 }
 
-void ShellBrowserImpl::AddNavigationItems(const NavigationRequest *request,
-	const std::vector<PidlChild> &itemPidls)
+void ShellBrowserImpl::AddNavigationItems(const std::vector<ItemInfo_t> &items)
 {
-	auto items = GetItemInformationFromPidls(request, itemPidls);
-
-	for (auto &item : items)
+	m_itemInfoMap.reserve(items.size());
+	m_directoryState.awaitingAddList.reserve(items.size());
+	for (const auto &item : items)
 	{
 		AddItemInternal(-1, item, FALSE);
 	}
@@ -484,34 +488,6 @@ void ShellBrowserImpl::AddNavigationItems(const NavigationRequest *request,
 
 	/* Set the focus back to the first item. */
 	ListView_SetItemState(m_listView, 0, LVIS_FOCUSED, LVIS_FOCUSED);
-}
-
-std::vector<ShellBrowserImpl::ItemInfo_t> ShellBrowserImpl::GetItemInformationFromPidls(
-	const NavigationRequest *request, const std::vector<PidlChild> &itemPidls)
-{
-	wil::com_ptr_nothrow<IShellFolder> shellFolder;
-	HRESULT hr = SHBindToObject(nullptr, request->GetNavigateParams().pidl.Raw(), nullptr,
-		IID_PPV_ARGS(&shellFolder));
-
-	if (FAILED(hr))
-	{
-		return {};
-	}
-
-	std::vector<ItemInfo_t> items;
-
-	for (const auto &pidl : itemPidls)
-	{
-		auto item = GetItemInformation(shellFolder.get(), request->GetNavigateParams().pidl.Raw(),
-			pidl.Raw());
-
-		if (item)
-		{
-			items.push_back(*item);
-		}
-	}
-
-	return items;
 }
 
 void ShellBrowserImpl::InsertAwaitingItems()
@@ -537,6 +513,8 @@ void ShellBrowserImpl::InsertAwaitingItems()
 
 	int nAdded = 0;
 	std::optional<int> itemToRename;
+	const bool firstColumnNeedsCallback = m_folderSettings.viewMode == ViewMode::Details
+		&& GetFirstCheckedColumn().type != ColumnType::Name;
 
 	for (const auto &awaitingItem : m_directoryState.awaitingAddList)
 	{
@@ -547,9 +525,6 @@ void ShellBrowserImpl::InsertAwaitingItems()
 			m_directoryState.filteredItemsList.insert(awaitingItem.iItemInternal);
 			continue;
 		}
-
-		BasicItemInfo_t basicItemInfo = getBasicItemInfo(awaitingItem.iItemInternal);
-		std::wstring filename = ProcessItemFileName(basicItemInfo, m_config->globalFolderSettings);
 
 		LVITEM lv;
 		lv.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_PARAM;
@@ -567,15 +542,15 @@ void ShellBrowserImpl::InsertAwaitingItems()
 		lv.iItem = awaitingItem.iItem;
 		lv.iSubItem = 0;
 
-		auto firstColumn = GetFirstCheckedColumn();
-
-		if ((m_folderSettings.viewMode == ViewMode::Details)
-			&& firstColumn.type != ColumnType::Name)
+		std::wstring filename;
+		if (firstColumnNeedsCallback)
 		{
 			lv.pszText = LPSTR_TEXTCALLBACK;
 		}
 		else
 		{
+			filename = ProcessItemFileName(itemInfo.displayName.c_str(), itemInfo.wfd.dwFileAttributes,
+				m_config->globalFolderSettings);
 			lv.pszText = filename.data();
 		}
 
