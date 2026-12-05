@@ -228,9 +228,23 @@ void LoadFromNode(IXMLDOMNode *settingsNode, Config &config)
 	GetEnumSetting(settingsNode, L"IconTheme", config.iconSet);
 	GetBoolSetting(settingsNode, L"CheckPinnedToNamespaceTreeProperty",
 		config.checkPinnedToNamespaceTreeProperty);
-	GetBoolSetting(settingsNode, L"ShowQuickAccessInTreeView", config.showQuickAccessInTreeView);
 	GetBoolSetting(settingsNode, L"ShowBookmarksInTreeView", config.showBookmarksInTreeView);
 	GetBoolSetting(settingsNode, L"FavoritesTreeExpanded", config.favoritesTreeExpanded);
+	GetBoolSetting(settingsNode, L"ComputerTreeExpanded", config.computerTreeExpanded);
+	if (wil::com_ptr_nothrow<IXMLDOMNode> node;
+		GetSettingNode(settingsNode, L"ExpandedTreeFolders", &node) == S_OK)
+	{
+		config.expandedTreeFolders = XMLSettings::ReadItemList<std::wstring>(node.get(),
+			L"Folder", [](IXMLDOMNode *folder) -> std::optional<std::wstring>
+			{
+				wil::unique_bstr path;
+				if (folder->get_text(&path) != S_OK || !path || !*path.get())
+				{
+					return std::nullopt;
+				}
+				return std::wstring(path.get());
+			});
+	}
 	if (wil::com_ptr_nothrow<IXMLDOMNode> node;
 		GetSettingNode(settingsNode, EXPANDED_FAVORITES_NODE_NAME, &node) == S_OK)
 	{
@@ -482,13 +496,25 @@ void SaveToNode(IXMLDOMDocument *xmlDocument, IXMLDOMElement *settingsNode, cons
 		L"CheckPinnedToNamespaceTreeProperty",
 		XMLSettings::EncodeBoolValue(config.checkPinnedToNamespaceTreeProperty));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
-		L"ShowQuickAccessInTreeView",
-		XMLSettings::EncodeBoolValue(config.showQuickAccessInTreeView.get()));
-	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"ShowBookmarksInTreeView",
 		XMLSettings::EncodeBoolValue(config.showBookmarksInTreeView.get()));
 	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
 		L"FavoritesTreeExpanded", XMLSettings::EncodeBoolValue(config.favoritesTreeExpanded));
+	XMLSettings::WriteStandardSetting(xmlDocument, settingsNode, SETTING_NODE_NAME,
+		L"ComputerTreeExpanded", XMLSettings::EncodeBoolValue(config.computerTreeExpanded));
+	if (!config.expandedTreeFolders.empty())
+	{
+		wil::com_ptr_nothrow<IXMLDOMElement> node;
+		XMLSettings::CreateElementNode(xmlDocument, &node, settingsNode, SETTING_NODE_NAME,
+			L"ExpandedTreeFolders");
+		if (node)
+		{
+			XMLSettings::SaveItemList<std::wstring>(xmlDocument, node.get(),
+				config.expandedTreeFolders, L"Folder",
+				[](IXMLDOMDocument *, IXMLDOMElement *folder, const std::wstring &path)
+				{ folder->put_text(wil::make_bstr_nothrow(path.c_str()).get()); });
+		}
+	}
 	if (!config.expandedFavoriteFolders.empty())
 	{
 		wil::com_ptr_nothrow<IXMLDOMElement> node;

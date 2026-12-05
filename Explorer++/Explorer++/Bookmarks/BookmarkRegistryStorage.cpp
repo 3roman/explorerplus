@@ -115,6 +115,12 @@ void LoadPermanentFolder(HKEY parentKey, BookmarkTree *bookmarkTree, BookmarkIte
 		return;
 	}
 
+	std::wstring location;
+	if (RegistrySettings::ReadString(childKey.get(), L"Location", location) == ERROR_SUCCESS)
+	{
+		bookmarkItem->SetLocation(location);
+	}
+
 	FILETIME dateCreated;
 	bool dateRes = RegistrySettings::ReadDateTime(childKey.get(), _T("DateCreated"), dateCreated);
 
@@ -180,6 +186,11 @@ std::unique_ptr<BookmarkItem> LoadBookmarkItem(HKEY key)
 	else
 	{
 		bookmarkItem = std::make_unique<BookmarkItem>(BookmarkItem::FixedGuidTag{}, guid, name);
+		std::wstring location;
+		if (RegistrySettings::ReadString(key, L"Location", location) == ERROR_SUCCESS)
+		{
+			bookmarkItem->SetLocation(location);
+		}
 
 		auto children = LoadBookmarkChildren(key);
 
@@ -218,6 +229,7 @@ void SavePermanentFolder(HKEY parentKey, const BookmarkItem *bookmarkItem, const
 
 	if (res == ERROR_SUCCESS)
 	{
+		RegistrySettings::SaveString(childKey.get(), L"Location", bookmarkItem->GetLocation());
 		RegistrySettings::SaveDateTime(childKey.get(), _T("DateCreated"),
 			bookmarkItem->GetDateCreated());
 		RegistrySettings::SaveDateTime(childKey.get(), _T("DateModified"),
@@ -252,10 +264,7 @@ void SaveBookmarkItem(HKEY key, const BookmarkItem *bookmarkItem)
 	RegistrySettings::SaveString(key, _T("GUID"), bookmarkItem->GetGUID());
 	RegistrySettings::SaveString(key, _T("Name"), bookmarkItem->GetName());
 
-	if (bookmarkItem->GetType() == BookmarkItem::Type::Bookmark)
-	{
-		RegistrySettings::SaveString(key, _T("Location"), bookmarkItem->GetLocation());
-	}
+	RegistrySettings::SaveString(key, _T("Location"), bookmarkItem->GetLocation());
 
 	RegistrySettings::SaveDateTime(key, _T("DateCreated"), bookmarkItem->GetDateCreated());
 	RegistrySettings::SaveDateTime(key, _T("DateModified"), bookmarkItem->GetDateModified());

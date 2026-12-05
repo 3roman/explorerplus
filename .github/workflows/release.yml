@@ -64,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: explorerplusplus-x64
-          path: Explorer++/Explorer++/x64/Release/Explorer++.exe
+          path: Explorer++/x64/Release/Explorer++.exe
           if-no-files-found: error
           retention-days: 3
 

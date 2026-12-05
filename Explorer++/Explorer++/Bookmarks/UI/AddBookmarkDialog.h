@@ -63,7 +63,6 @@ private:
 
 	AddBookmarkDialog &operator=(const AddBookmarkDialog &abd);
 
-	void UpdateDialogForBookmarkFolder();
 	void SetDialogTitle();
 	std::wstring LoadDialogTitle();
 

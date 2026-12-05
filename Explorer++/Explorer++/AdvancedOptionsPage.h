@@ -22,7 +22,6 @@ private:
 		CheckSystemIsPinnedToNameSpaceTree,
 		OpenTabsInForeground,
 		GoUpOnDoubleClick,
-		QuickAccessInTreeView,
 		BookmarksInTreeView
 	};
 

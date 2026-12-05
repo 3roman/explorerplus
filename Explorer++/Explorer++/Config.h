@@ -51,7 +51,7 @@ struct Config
 	ValueWrapper<bool> showTaskbarThumbnails = false;
 	ValueWrapper<bool> useFullRowSelect = false;
 	bool showFilePreviews = true;
-	bool allowMultipleInstances = true;
+	bool allowMultipleInstances = false;
 	bool doubleClickTabClose = true;
 	ValueWrapper<bool> useLargeToolbarIcons = false;
 	bool overwriteExistingFilesConfirmation = true;
@@ -99,10 +99,11 @@ struct Config
 
 	// Treeview
 	bool checkPinnedToNamespaceTreeProperty = false;
-	ValueWrapper<bool> showQuickAccessInTreeView = true;
 	ValueWrapper<bool> showBookmarksInTreeView = true;
 	bool favoritesTreeExpanded = true;
 	std::vector<std::wstring> expandedFavoriteFolders;
+	bool computerTreeExpanded = true;
+	std::vector<std::wstring> expandedTreeFolders;
 
 	// Display window
 	ValueWrapper<COLORREF> displayWindowCentreColor = DisplayWindowDefaults::CENTRE_COLOR;

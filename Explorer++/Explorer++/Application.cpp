@@ -67,6 +67,30 @@ void Application::SetShowNameOnToolbar(bool showNameOnToolbar)
 	m_updatedSignal(this);
 }
 
+std::optional<SHSTOCKICONID> Application::GetStockIcon() const
+{
+	return m_stockIcon;
+}
+
+void Application::SetStockIcon(std::optional<SHSTOCKICONID> stockIcon)
+{
+	if (stockIcon != m_stockIcon)
+	{
+		m_stockIcon = stockIcon;
+		m_updatedSignal(this);
+	}
+}
+
+std::optional<int> Application::GetMainToolbarIndex() const
+{
+	return m_mainToolbarIndex;
+}
+
+void Application::SetMainToolbarIndex(int index)
+{
+	m_mainToolbarIndex = index;
+}
+
 boost::signals2::connection Application::AddUpdatedObserver(
 	const UpdatedSignal::slot_type &observer)
 {

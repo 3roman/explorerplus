@@ -122,6 +122,12 @@ void LoadPermanentFolder(IXMLDOMNode *parentNode, BookmarkTree *bookmarkTree,
 	wil::com_ptr_nothrow<IXMLDOMNamedNodeMap> attributeMap;
 	childNode->get_attributes(&attributeMap);
 
+	std::wstring location;
+	if (XMLSettings::GetStringFromMap(attributeMap.get(), L"Location", location) == S_OK)
+	{
+		bookmarkItem->SetLocation(location);
+	}
+
 	FILETIME dateCreated;
 	XMLSettings::ReadDateTime(attributeMap.get(), _T("DateCreated"), dateCreated);
 	bookmarkItem->SetDateCreated(dateCreated);
@@ -189,6 +195,11 @@ std::unique_ptr<BookmarkItem> LoadBookmarkItem(IXMLDOMNode *parentNode)
 	else
 	{
 		bookmarkItem = std::make_unique<BookmarkItem>(BookmarkItem::FixedGuidTag{}, guid, name);
+		std::wstring location;
+		if (XMLSettings::GetStringFromMap(attributeMap.get(), L"Location", location) == S_OK)
+		{
+			bookmarkItem->SetLocation(location);
+		}
 
 		auto children = LoadBookmarkChildren(parentNode);
 
@@ -227,6 +238,12 @@ void SavePermanentFolder(IXMLDOMDocument *xmlDocument, IXMLDOMElement *parentNod
 	XMLSettings::CreateElementNode(xmlDocument, &childNode, parentNode, L"PermanentItem",
 		name.c_str());
 
+	if (!bookmarkItem->GetLocation().empty())
+	{
+		XMLSettings::AddAttributeToNode(xmlDocument, childNode.get(), L"Location",
+			bookmarkItem->GetLocation().c_str());
+	}
+
 	XMLSettings::SaveDateTime(xmlDocument, childNode.get(), _T("DateCreated"),
 		bookmarkItem->GetDateCreated());
 	XMLSettings::SaveDateTime(xmlDocument, childNode.get(), _T("DateModified"),
@@ -262,7 +279,7 @@ void SaveBookmarkItem(IXMLDOMDocument *xmlDocument, IXMLDOMElement *parentNode,
 	XMLSettings::AddAttributeToNode(xmlDocument, parentNode, _T("ItemName"),
 		bookmarkItem->GetName().c_str());
 
-	if (bookmarkItem->GetType() == BookmarkItem::Type::Bookmark)
+	if (bookmarkItem->IsBookmark() || !bookmarkItem->GetLocation().empty())
 	{
 		XMLSettings::AddAttributeToNode(xmlDocument, parentNode, _T("Location"),
 			bookmarkItem->GetLocation().c_str());

@@ -24,8 +24,6 @@ namespace
 void OpenBookmarkWithDisposition(const BookmarkItem *bookmarkItem,
 	OpenFolderDisposition disposition, const std::wstring &currentDirectory, BrowserWindow *browser)
 {
-	DCHECK(bookmarkItem->IsBookmark());
-
 	auto absolutePath = TransformUserEnteredPathToAbsolutePathAndNormalize(
 		bookmarkItem->GetLocation(), currentDirectory, EnvVarsExpansion::Expand);
 
@@ -151,7 +149,8 @@ void EditBookmarkItem(BookmarkItem *bookmarkItem, BookmarkTree *bookmarkTree, HW
 	const AcceleratorManager *acceleratorManager, const ResourceLoader *resourceLoader,
 	PlatformContext *platformContext)
 {
-	if (bookmarkTree->IsPermanentNode(bookmarkItem))
+	const bool permanent = bookmarkTree->IsPermanentNode(bookmarkItem);
+	if (permanent && bookmarkItem != bookmarkTree->GetBookmarksMenuFolder())
 	{
 		DCHECK(false);
 		return;
@@ -159,10 +158,11 @@ void EditBookmarkItem(BookmarkItem *bookmarkItem, BookmarkTree *bookmarkTree, HW
 
 	BookmarkItem *selectedParentFolder = nullptr;
 	auto *addBookmarkDialog = AddBookmarkDialog::Create(resourceLoader, parentWindow, bookmarkTree,
-		bookmarkItem, nullptr, &selectedParentFolder, acceleratorManager, platformContext);
+		bookmarkItem, nullptr, permanent ? nullptr : &selectedParentFolder, acceleratorManager,
+		platformContext);
 	auto res = addBookmarkDialog->ShowModalDialog();
 
-	if (res == BaseDialog::RETURN_OK)
+	if (res == BaseDialog::RETURN_OK && !permanent)
 	{
 		DCHECK(selectedParentFolder);
 
@@ -194,6 +194,16 @@ void RemoveBookmarks(BookmarkTree *bookmarkTree, const RawBookmarkItems &bookmar
 
 // If the specified item is a bookmark, it will be opened directly. If the item is a bookmark
 // folder, each child bookmark will be opened.
+void OpenBookmarkLocation(const BookmarkItem *bookmarkItem, OpenFolderDisposition disposition,
+	BrowserWindow *browser)
+{
+	if (!bookmarkItem->GetLocation().empty())
+	{
+		OpenBookmarkWithDisposition(bookmarkItem, disposition,
+			browser->GetActiveShellBrowser()->GetDirectoryPath(), browser);
+	}
+}
+
 void OpenBookmarkItemWithDisposition(const BookmarkItem *bookmarkItem,
 	OpenFolderDisposition disposition, BrowserWindow *browser)
 {

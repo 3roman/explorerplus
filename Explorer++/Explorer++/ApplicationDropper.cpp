@@ -21,9 +21,10 @@ ApplicationDropper::DropTarget ApplicationDropper::DropTarget::CreateForDropOnAp
 	return DropTarget(application);
 }
 
-ApplicationDropper::DropTarget ApplicationDropper::DropTarget::CreateForDropAtIndex(size_t index)
+ApplicationDropper::DropTarget ApplicationDropper::DropTarget::CreateForDropAtIndex(size_t index,
+	std::optional<int> mainToolbarIndex)
 {
-	return DropTarget(index);
+	return DropTarget(index, mainToolbarIndex);
 }
 
 const Application *ApplicationDropper::DropTarget::GetApplication() const
@@ -36,12 +37,19 @@ std::optional<size_t> ApplicationDropper::DropTarget::GetIndex() const
 	return m_index;
 }
 
+std::optional<int> ApplicationDropper::DropTarget::GetMainToolbarIndex() const
+{
+	return m_mainToolbarIndex;
+}
+
 ApplicationDropper::DropTarget::DropTarget(const Application *application) :
 	m_application(application)
 {
 }
 
-ApplicationDropper::DropTarget::DropTarget(size_t index) : m_index(index)
+ApplicationDropper::DropTarget::DropTarget(size_t index, std::optional<int> mainToolbarIndex) :
+	m_index(index),
+	m_mainToolbarIndex(mainToolbarIndex)
 {
 }
 
@@ -97,7 +105,7 @@ DWORD ApplicationDropper::PerformDrop(const DropTarget &dropTarget)
 	}
 	else
 	{
-		AddDropItems(*dropTarget.GetIndex());
+		AddDropItems(*dropTarget.GetIndex(), dropTarget.GetMainToolbarIndex());
 	}
 
 	return targetEffect;
@@ -217,13 +225,17 @@ void ApplicationDropper::DropItemsOnApplication(const Application *targetApplica
 	m_applicationExecutor->Execute(targetApplication, extraParameters);
 }
 
-void ApplicationDropper::AddDropItems(size_t startingIndex)
+void ApplicationDropper::AddDropItems(size_t startingIndex, std::optional<int> mainToolbarIndex)
 {
 	auto &extractedInfo = GetExtractedInfo();
 	size_t index = startingIndex;
 
 	for (auto &application : extractedInfo.applications)
 	{
+		if (mainToolbarIndex)
+		{
+			application->SetMainToolbarIndex((*mainToolbarIndex)++);
+		}
 		m_model->AddItem(std::move(application), index);
 
 		index++;

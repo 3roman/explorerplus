@@ -34,6 +34,8 @@ public:
 	void UpdateToolbarButtonStates();
 
 	MainToolbarLayout GetLayoutForStorage() const;
+	std::optional<int> UpdatePinnedIcon(int shellIconIndex, std::optional<int> existingIndex);
+	void ReleasePinnedIcon(int index);
 
 	ToolbarButton *GetButtonForIdForTesting(MainToolbarButtonId buttonId) const;
 
@@ -55,7 +57,6 @@ private:
 	void UpdateButtonEnabledState(MainToolbarButtonId buttonId);
 
 	ToolbarButton *GetButtonForId(MainToolbarButtonId buttonId) const;
-	MainToolbarButtonId GetIdForButton(ToolbarButton *button) const;
 
 	MainToolbarView *const m_view;
 	BrowserWindow *const m_browser;
@@ -68,6 +69,7 @@ private:
 	wil::unique_himagelist m_imageListSmall;
 	wil::unique_himagelist m_imageListLarge;
 	std::unordered_map<MainToolbarButtonId, int> m_idToImageIndexMap;
+	std::vector<int> m_unusedPinnedImageIndices;
 
 	std::vector<boost::signals2::scoped_connection> m_connections;
 

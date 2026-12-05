@@ -55,7 +55,7 @@ std::wstring BookmarkListViewItem::GetTextForColumn(BookmarkColumn column) const
 		return m_bookmarkItem->GetName();
 
 	case BookmarkColumn::Location:
-		return m_bookmarkItem->IsBookmark() ? m_bookmarkItem->GetLocation() : L"";
+		return m_bookmarkItem->GetLocation();
 
 	case BookmarkColumn::DateCreated:
 		return FormatDate(m_bookmarkItem->GetDateCreated());

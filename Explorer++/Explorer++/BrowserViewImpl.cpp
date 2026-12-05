@@ -25,10 +25,32 @@
 #include "TabBar.h"
 #include "TabEvents.h"
 #include "ThemeWindowTracker.h"
+#include "Version.h"
+#include "VersionHelper.h"
 #include "WindowMenuView.h"
 #include "../Helper/Helper.h"
 #include "../Helper/ProcessHelper.h"
 #include "../Helper/WindowHelper.h"
+
+namespace
+{
+
+const std::wstring &GetApplicationCaption()
+{
+	static const std::wstring caption = []
+	{
+		const auto &version = VersionHelper::GetVersion();
+		const auto &segments = version.GetSegments();
+		if (segments.size() == 4 && segments.back() == 0)
+		{
+			return std::format(L"{} {}.{}.{}", AppInfo::NAME, segments[0], segments[1], segments[2]);
+		}
+		return std::format(L"{} {}", AppInfo::NAME, version.GetString());
+	}();
+	return caption;
+}
+
+}
 
 BrowserViewImpl::BrowserViewImpl(BrowserWindow *browser, const RECT &bounds,
 	AppServices *appServices) :
@@ -100,9 +122,9 @@ HWND BrowserViewImpl::CreateBrowserWindow(const RECT &bounds)
 		browserWindowClassRegistered = true;
 	}
 
-	HWND hwnd = CreateWindow(WINDOW_CLASS_NAME, AppInfo::NAME, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT,
-		CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, GetModuleHandle(nullptr),
-		nullptr);
+	HWND hwnd = CreateWindow(WINDOW_CLASS_NAME, GetApplicationCaption().c_str(), WS_OVERLAPPEDWINDOW,
+		CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr,
+		GetModuleHandle(nullptr), nullptr);
 	CHECK(hwnd);
 
 	WINDOWPLACEMENT placement = {};
@@ -378,7 +400,11 @@ void BrowserViewImpl::UpdateWindowText()
 		GetDisplayName(pidl.Raw(), SHGDN_NORMAL, folderDisplayName);
 	}
 
-	std::wstring title = std::format(L"{} - {}", folderDisplayName, AppInfo::NAME);
+	std::wstring title = GetApplicationCaption();
+	if (!folderDisplayName.empty())
+	{
+		title = std::format(L"{} - {}", folderDisplayName, title);
+	}
 
 	if (m_config->showUserNameInTitleBar.get() || m_config->showPrivilegeLevelInTitleBar.get())
 	{

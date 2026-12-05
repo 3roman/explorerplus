@@ -34,7 +34,7 @@ void BookmarkContextMenu::BuildMenu()
 
 	bool singleBookmarkSelected = (m_bookmarkItems.size() == 1) && m_bookmarkItems[0]->IsBookmark();
 
-	if (singleBookmarkSelected)
+	if (m_bookmarkItems.size() == 1 && !m_bookmarkItems[0]->GetLocation().empty())
 	{
 		m_rootMenuView->AppendItem(
 			MenuItemParams(m_resourceLoader->LoadString(IDS_BOOKMARK_CONTEXT_MENU_OPEN))
@@ -51,7 +51,7 @@ void BookmarkContextMenu::BuildMenu()
 
 		m_rootMenuView->AppendSeparator();
 	}
-	else
+	if (!singleBookmarkSelected)
 	{
 		auto openAllText = std::format(L"{}\t{}",
 			m_resourceLoader->LoadString(IDS_BOOKMARK_CONTEXT_MENU_OPEN_ALL), GetTotalBookmarks());
@@ -122,7 +122,11 @@ void BookmarkContextMenu::BuildMenu()
 				.SetKey(Item::Properties)
 				.SetHelpText(
 					m_resourceLoader->LoadString(IDS_BOOKMARK_CONTEXT_MENU_PROPERTIES_HELP_TEXT))
-				.SetEnabledCallback([this] { return !HasPermanentNode(); })
+				.SetEnabledCallback([this]
+					{
+						return !HasPermanentNode()
+							|| m_bookmarkItems[0] == m_bookmarkTree->GetBookmarksMenuFolder();
+					})
 				.SetSelectedCallback([this] { OnShowProperties(); }));
 	}
 }
@@ -179,15 +183,15 @@ bool BookmarkContextMenu::CanPaste() const
 
 void BookmarkContextMenu::OnOpen()
 {
-	DCHECK(m_bookmarkItems.size() == 1 && m_bookmarkItems[0]->IsBookmark());
-	BookmarkHelper::OpenBookmarkItemWithDisposition(m_bookmarkItems[0],
+	DCHECK_EQ(m_bookmarkItems.size(), 1U);
+	BookmarkHelper::OpenBookmarkLocation(m_bookmarkItems[0],
 		OpenFolderDisposition::CurrentTab, m_browser);
 }
 
 void BookmarkContextMenu::OnOpenInNewTab()
 {
-	DCHECK(m_bookmarkItems.size() == 1 && m_bookmarkItems[0]->IsBookmark());
-	BookmarkHelper::OpenBookmarkItemWithDisposition(m_bookmarkItems[0],
+	DCHECK_EQ(m_bookmarkItems.size(), 1U);
+	BookmarkHelper::OpenBookmarkLocation(m_bookmarkItems[0],
 		OpenFolderDisposition::NewTabDefault, m_browser);
 }
 

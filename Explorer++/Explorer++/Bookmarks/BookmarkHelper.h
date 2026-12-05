@@ -40,6 +40,8 @@ void EditBookmarkItem(BookmarkItem *bookmarkItem, BookmarkTree *bookmarkTree, HW
 	PlatformContext *platformContext);
 void RemoveBookmarks(BookmarkTree *bookmarkTree, const RawBookmarkItems &bookmarkItems);
 
+void OpenBookmarkLocation(const BookmarkItem *bookmarkItem, OpenFolderDisposition disposition,
+	BrowserWindow *browser);
 void OpenBookmarkItemWithDisposition(const BookmarkItem *bookmarkItem,
 	OpenFolderDisposition disposition, BrowserWindow *browser);
 

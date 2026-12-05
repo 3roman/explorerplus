@@ -114,15 +114,10 @@ private:
 	static int CALLBACK CompareItemsStub(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);
 
 	void AddRootItems();
-	void AddQuickAccessRootItem();
 	void RebuildBookmarks();
 	void AddBookmarkChildren(HTREEITEM parent, const BookmarkItem *folder);
 	bool IsBookmarkItem(HTREEITEM item) const;
-	static HRESULT ParseShellFolderNameAndCheckExistence(const std::wstring &shellFolderPath,
-		PIDLIST_ABSOLUTE *pidl);
 	void AddShellNamespaceRootItem();
-	HTREEITEM AddRootItem(PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter = TVI_LAST);
-	void OnShowQuickAccessUpdated(bool newValue);
 	int CALLBACK CompareItems(LPARAM lParam1, LPARAM lParam2);
 	HRESULT ExpandDirectory(HTREEITEM hParent);
 	HTREEITEM AddItem(HTREEITEM parent, PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter = TVI_LAST,
@@ -133,7 +128,10 @@ private:
 	void OnSelectionChangedTimer();
 	void HandleSelectionChanged(const NMTREEVIEW *eventInfo);
 	void OnItemExpanding(const NMTREEVIEW *nmtv);
+	void OnItemExpanded(const NMTREEVIEW *nmtv);
 	void OnBookmarkItemExpanded(const NMTREEVIEW *nmtv);
+	std::wstring GetExpansionKey(HTREEITEM item) const;
+	void RestoreChildExpansions(HTREEITEM parent, int nodeId);
 	LRESULT OnKeyDown(const NMTVKEYDOWN *keyDown);
 	void OnMiddleButtonDown(const POINT *pt);
 	void OnMiddleButtonUp(const POINT *pt, UINT keysDown);
@@ -175,7 +173,6 @@ private:
 	void OnItemUpdated(PCIDLIST_ABSOLUTE simplePidl, PCIDLIST_ABSOLUTE simpleUpdatedPidl);
 	void OnItemRemoved(PCIDLIST_ABSOLUTE simplePidl);
 	void RemoveItem(HTREEITEM item);
-	void OnDirectoryUpdated(PCIDLIST_ABSOLUTE simplePidl);
 
 	/* Icons. */
 	void InitializeImageList();
@@ -227,7 +224,7 @@ private:
 	HWND m_hTreeView;
 	BrowserWindow *const m_browser;
 	AppServices *const m_appServices;
-	HTREEITEM m_quickAccessRootItem = nullptr;
+	HTREEITEM m_shellRootItem = nullptr;
 	HTREEITEM m_computerRootItem = nullptr;
 	HTREEITEM m_bookmarksRootItem = nullptr;
 	std::unordered_map<HTREEITEM, const BookmarkItem *> m_bookmarkItems;

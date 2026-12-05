@@ -99,13 +99,6 @@ std::vector<AdvancedOptionsPage::AdvancedOption> AdvancedOptionsPage::Initialize
 	option.description = {};
 	advancedOptions.push_back(option);
 
-	option.id = AdvancedOptionId::QuickAccessInTreeView;
-	option.name =
-		m_resourceLoader->LoadString(IDS_ADVANCED_OPTION_SHOW_QUICK_ACCESS_IN_TREEVIEW_NAME);
-	option.type = AdvancedOptionType::Boolean;
-	option.description = {};
-	advancedOptions.push_back(option);
-
 	option.id = AdvancedOptionId::BookmarksInTreeView;
 	option.name = m_resourceLoader->LoadString(IDS_ADVANCED_OPTION_SHOW_BOOKMARKS_IN_TREEVIEW_NAME);
 	option.type = AdvancedOptionType::Boolean;
@@ -160,8 +153,6 @@ bool AdvancedOptionsPage::GetBooleanConfigValue(AdvancedOptionId id)
 	case AdvancedOptionId::GoUpOnDoubleClick:
 		return m_config->goUpOnDoubleClick;
 
-	case AdvancedOptionId::QuickAccessInTreeView:
-		return m_config->showQuickAccessInTreeView.get();
 	case AdvancedOptionId::BookmarksInTreeView:
 		return m_config->showBookmarksInTreeView.get();
 
@@ -189,9 +180,6 @@ void AdvancedOptionsPage::SetBooleanConfigValue(AdvancedOptionId id, bool value)
 		m_config->goUpOnDoubleClick = value;
 		break;
 
-	case AdvancedOptionId::QuickAccessInTreeView:
-		m_config->showQuickAccessInTreeView = value;
-		break;
 	case AdvancedOptionId::BookmarksInTreeView:
 		m_config->showBookmarksInTreeView = value;
 		break;

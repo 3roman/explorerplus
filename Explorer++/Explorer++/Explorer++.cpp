@@ -21,6 +21,7 @@
 #include "MainRebarView.h"
 #include "MainResource.h"
 #include "MainToolbar.h"
+#include "MainToolbarView.h"
 #include "RebarBandStorageData.h"
 #include "ResourceLoader.h"
 #include "Runtime.h"
@@ -213,6 +214,8 @@ void Explorerplusplus::CreateApplicationToolbar()
 	m_applicationToolbar = std::make_unique<Applications::ApplicationToolbar>(
 		m_view.GetApplicationToolbarView(), m_appServices->GetApplicationModel(),
 		&m_applicationExecutor, this, m_acceleratorManager, m_resourceLoader);
+	m_applicationToolbar->EnablePinDropTargets(m_view.GetMainToolbarView(),
+		m_mainToolbar.get(), m_view.GetMainRebarView());
 }
 
 void Explorerplusplus::CreateDisplayWindow()
@@ -320,6 +323,8 @@ const BrowserView *Explorerplusplus::GetView() const
 
 WindowStorageData Explorerplusplus::GetStorageData() const
 {
+	m_applicationToolbar->SaveMainToolbarPositions();
+
 	WINDOWPLACEMENT placement = {};
 	placement.length = sizeof(placement);
 	BOOL res = GetWindowPlacement(m_hwnd, &placement);

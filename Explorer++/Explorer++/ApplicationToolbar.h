@@ -10,11 +10,15 @@
 #include "../Helper/DropTargetDelegate.h"
 #include <boost/signals2.hpp>
 #include <wil/com.h>
+#include <unordered_map>
 #include <vector>
 
 class BrowserWindow;
+class MainToolbar;
+class MainToolbarView;
 struct MouseEvent;
 class ResourceLoader;
+class ViewBase;
 
 namespace Applications
 {
@@ -23,6 +27,7 @@ class Application;
 class ApplicationExecutor;
 class ApplicationModel;
 class ApplicationToolbarView;
+class ApplicationToolbarButton;
 
 class ApplicationToolbar : public ToolbarBase, private DropTargetDelegate
 {
@@ -36,6 +41,8 @@ public:
 	ApplicationToolbar &operator=(const ApplicationToolbar &) = delete;
 	ApplicationToolbar &operator=(ApplicationToolbar &&) = delete;
 
+	void EnablePinDropTargets(MainToolbarView *view, MainToolbar *toolbar, ViewBase *rebar);
+	void SaveMainToolbarPositions() const;
 	DWORD SimulateDropForTest(IDataObject *dataObject, DWORD keyState, POINT pt, DWORD effect);
 
 private:
@@ -67,6 +74,8 @@ private:
 
 	void AddButtons();
 	void AddButton(Application *application, size_t index);
+	void AddMainToolbarButton(Application *application);
+	size_t GetApplicationsViewIndex(size_t modelIndex) const;
 
 	void OnApplicationAdded(Application *application, size_t index);
 	void OnApplicationUpdated(Application *application);
@@ -81,8 +90,7 @@ private:
 	void DragLeave() override;
 	DWORD Drop(IDataObject *dataObject, DWORD keyState, POINT pt, DWORD effect) override;
 
-	ApplicationDropper::DropTarget DropLocationToTarget(
-		const ToolbarViewBase::DropLocation &dropLocation);
+	std::optional<ApplicationDropper::DropTarget> GetDropTarget(const POINT &pt);
 	DWORD OnDragOver(POINT pt);
 	void ResetDropState();
 	const DragData &GetDragData() const;
@@ -96,6 +104,10 @@ private:
 	std::vector<boost::signals2::scoped_connection> m_connections;
 
 	// Drag and drop
+	MainToolbarView *m_mainView = nullptr;
+	MainToolbar *m_mainToolbar = nullptr;
+	HWND m_pinRebarWindow = nullptr;
+	std::unordered_map<const Application *, ApplicationToolbarButton *> m_mainButtons;
 	std::optional<DragData> m_dragData;
 };
 

@@ -5,6 +5,8 @@
 #pragma once
 
 #include <boost/signals2.hpp>
+#include <shellapi.h>
+#include <optional>
 #include <string>
 
 namespace Applications
@@ -24,6 +26,10 @@ public:
 	void SetCommand(const std::wstring &command);
 	bool GetShowNameOnToolbar() const;
 	void SetShowNameOnToolbar(bool showNameOnToolbar);
+	std::optional<SHSTOCKICONID> GetStockIcon() const;
+	void SetStockIcon(std::optional<SHSTOCKICONID> stockIcon);
+	std::optional<int> GetMainToolbarIndex() const;
+	void SetMainToolbarIndex(int index);
 
 	boost::signals2::connection AddUpdatedObserver(const UpdatedSignal::slot_type &observer);
 
@@ -31,6 +37,8 @@ private:
 	std::wstring m_name;
 	std::wstring m_command;
 	bool m_showNameOnToolbar;
+	std::optional<SHSTOCKICONID> m_stockIcon;
+	std::optional<int> m_mainToolbarIndex;
 
 	UpdatedSignal m_updatedSignal;
 };

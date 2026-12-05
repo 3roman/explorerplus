@@ -13,10 +13,7 @@
 // buttons; the actual buttons shown to the user are almost fully managed by the native control. The
 // only exception being the initial set of buttons, which are added via this class.
 //
-// That also means that this class provides no programmatic customization points. That is, it's not
-// possible to add or remove buttons programmatically. The set of available buttons is fixed and the
-// user can adjust the buttons that are shown by using the customization options built into the
-// native control.
+// The built-in buttons use native customization. Pinned buttons are managed separately.
 class CustomizableToolbarView : public ToolbarViewBase
 {
 public:
@@ -34,6 +31,8 @@ public:
 
 	// This sets the current set of items. Any existing items will be removed first.
 	void SetItems(const std::vector<ToolbarItem> &items);
+	ToolbarButton *AddPinnedButton(std::unique_ptr<ToolbarButton> button, size_t index);
+	void RemovePinnedButton(const ToolbarButton *button);
 
 	void StartCustomization();
 
@@ -51,6 +50,8 @@ private:
 	// This represents the complete set of available buttons. Only a subset of the buttons may be
 	// shown on the toolbar.
 	std::vector<ButtonEntry> m_availableButtons;
+	std::vector<ButtonEntry> m_pinnedButtons;
+	int m_nextPinnedId = INITIAL_ID;
 
 	bool m_availableButtonsInitialized = false;
 

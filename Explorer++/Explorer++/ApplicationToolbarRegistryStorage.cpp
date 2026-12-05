@@ -22,6 +22,8 @@ const wchar_t APPLICATION_TOOLBAR_KEY_PATH[] = L"ApplicationToolbar";
 const wchar_t SETTING_NAME[] = L"Name";
 const wchar_t SETTING_COMMAND[] = L"Command";
 const wchar_t SETTING_SHOW_NAME_ON_TOOLBAR[] = L"ShowNameOnToolbar";
+const wchar_t SETTING_STOCK_ICON[] = L"StockIcon";
+const wchar_t SETTING_MAIN_TOOLBAR_INDEX[] = L"MainToolbarIndex";
 
 std::unique_ptr<Application> LoadApplication(HKEY key)
 {
@@ -50,7 +52,21 @@ std::unique_ptr<Application> LoadApplication(HKEY key)
 		return nullptr;
 	}
 
-	return std::make_unique<Application>(name, command, showNameOnToolbar);
+	auto application = std::make_unique<Application>(name, command, showNameOnToolbar);
+	DWORD icon;
+	if (RegistrySettings::Read32BitValueFromRegistry(key, SETTING_STOCK_ICON, icon) == ERROR_SUCCESS
+		&& icon < SIID_MAX_ICONS)
+	{
+		application->SetStockIcon(static_cast<SHSTOCKICONID>(icon));
+	}
+	DWORD index;
+	if (RegistrySettings::Read32BitValueFromRegistry(key, SETTING_MAIN_TOOLBAR_INDEX, index)
+			== ERROR_SUCCESS
+		&& index <= INT_MAX)
+	{
+		application->SetMainToolbarIndex(static_cast<int>(index));
+	}
+	return application;
 }
 
 void LoadFromKey(HKEY parentKey, ApplicationModel *model)
@@ -78,6 +94,14 @@ void SaveApplication(HKEY key, const Application *application)
 	RegistrySettings::SaveString(key, SETTING_COMMAND, application->GetCommand());
 	RegistrySettings::SaveDword(key, SETTING_SHOW_NAME_ON_TOOLBAR,
 		application->GetShowNameOnToolbar());
+	if (auto icon = application->GetStockIcon())
+	{
+		RegistrySettings::SaveDword(key, SETTING_STOCK_ICON, static_cast<DWORD>(*icon));
+	}
+	if (auto index = application->GetMainToolbarIndex())
+	{
+		RegistrySettings::SaveDword(key, SETTING_MAIN_TOOLBAR_INDEX, static_cast<DWORD>(*index));
+	}
 }
 
 void SaveToKey(HKEY parentKey, const ApplicationModel *model)

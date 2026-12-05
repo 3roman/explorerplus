@@ -31,17 +31,20 @@ public:
 	{
 	public:
 		static DropTarget CreateForDropOnApplication(const Application *application);
-		static DropTarget CreateForDropAtIndex(size_t index);
+		static DropTarget CreateForDropAtIndex(size_t index,
+			std::optional<int> mainToolbarIndex = std::nullopt);
 
 		const Application *GetApplication() const;
 		std::optional<size_t> GetIndex() const;
+		std::optional<int> GetMainToolbarIndex() const;
 
 	private:
 		DropTarget(const Application *application);
-		DropTarget(size_t index);
+		DropTarget(size_t index, std::optional<int> mainToolbarIndex);
 
 		const Application *m_application = nullptr;
 		std::optional<size_t> m_index;
+		std::optional<int> m_mainToolbarIndex;
 	};
 
 	ApplicationDropper(IDataObject *dataObject, DWORD allowedEffects, ApplicationModel *model,
@@ -67,7 +70,7 @@ private:
 	ExtractedInfo ExtractInfoFromShellItems();
 	std::unique_ptr<Application> MaybeBuildApplicationFromShellItem(IShellItem *shellItem);
 	void DropItemsOnApplication(const Application *targetApplication);
-	void AddDropItems(size_t startingIndex);
+	void AddDropItems(size_t startingIndex, std::optional<int> mainToolbarIndex);
 
 	wil::com_ptr_nothrow<IDataObject> m_dataObject;
 	DWORD m_allowedEffects;

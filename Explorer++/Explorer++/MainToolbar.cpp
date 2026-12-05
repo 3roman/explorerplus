@@ -669,7 +669,11 @@ MainToolbarLayout MainToolbar::GetLayoutForStorage() const
 	{
 		if (item.IsButton())
 		{
-			layout.AddButton(GetIdForButton(item.GetButton()));
+			auto buttonId = m_idToButtonMap.right.find(item.GetButton());
+			if (buttonId != m_idToButtonMap.right.end())
+			{
+				layout.AddButton(buttonId->second);
+			}
 		}
 		else
 		{
@@ -687,11 +691,59 @@ ToolbarButton *MainToolbar::GetButtonForId(MainToolbarButtonId buttonId) const
 	return itr->second;
 }
 
-MainToolbarButtonId MainToolbar::GetIdForButton(ToolbarButton *button) const
+std::optional<int> MainToolbar::UpdatePinnedIcon(int shellIconIndex,
+	std::optional<int> existingIndex)
 {
-	auto itr = m_idToButtonMap.right.find(button);
-	CHECK(itr != m_idToButtonMap.right.end());
-	return itr->second;
+	HIMAGELIST largeShellIcons = nullptr;
+	HIMAGELIST smallShellIcons = nullptr;
+	if (!Shell_GetImageLists(&largeShellIcons, &smallShellIcons))
+	{
+		return existingIndex;
+	}
+
+	wil::unique_hicon smallIcon(ImageList_GetIcon(smallShellIcons, shellIconIndex, ILD_NORMAL));
+	wil::unique_hicon largeIcon(ImageList_GetIcon(largeShellIcons, shellIconIndex, ILD_NORMAL));
+	if (!smallIcon || !largeIcon)
+	{
+		return existingIndex;
+	}
+
+	int index = existingIndex.value_or(-1);
+	if (!existingIndex && !m_unusedPinnedImageIndices.empty())
+	{
+		index = m_unusedPinnedImageIndices.back();
+		m_unusedPinnedImageIndices.pop_back();
+	}
+
+	const int smallIndex = ImageList_ReplaceIcon(m_imageListSmall.get(), index, smallIcon.get());
+	const int largeIndex = ImageList_ReplaceIcon(m_imageListLarge.get(), index, largeIcon.get());
+	if (smallIndex == -1 || largeIndex == -1)
+	{
+		if (index == -1)
+		{
+			if (smallIndex != -1)
+			{
+				ImageList_Remove(m_imageListSmall.get(), smallIndex);
+			}
+			if (largeIndex != -1)
+			{
+				ImageList_Remove(m_imageListLarge.get(), largeIndex);
+			}
+		}
+		else if (!existingIndex)
+		{
+			m_unusedPinnedImageIndices.push_back(index);
+		}
+		return existingIndex;
+	}
+
+	CHECK_EQ(smallIndex, largeIndex);
+	return smallIndex;
+}
+
+void MainToolbar::ReleasePinnedIcon(int index)
+{
+	m_unusedPinnedImageIndices.push_back(index);
 }
 
 ToolbarButton *MainToolbar::GetButtonForIdForTesting(MainToolbarButtonId buttonId) const

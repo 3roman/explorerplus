@@ -86,7 +86,7 @@ void BookmarksMainMenu::BuildMenu()
 
 	auto *bookmarksMenuFolder = m_bookmarkTree->GetBookmarksMenuFolder();
 
-	if (!bookmarksMenuFolder->GetChildren().empty())
+	if (!bookmarksMenuFolder->GetLocation().empty() || !bookmarksMenuFolder->GetChildren().empty())
 	{
 		m_rootMenuView->AppendSeparator();
 

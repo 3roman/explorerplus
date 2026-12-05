@@ -67,7 +67,25 @@ BookmarksMenu::BookmarksMenu(MenuView *menuView, const AcceleratorManager *accel
 void BookmarksMenu::BuildMenu(MenuView *menuView, BookmarkItem *bookmarkFolder,
 	IncludePredicate includePredicate)
 {
-	if (bookmarkFolder->GetChildren().empty())
+	if (!bookmarkFolder->GetLocation().empty())
+	{
+		menuView->AppendItem(MenuItemParams(L"Open folder location")
+				.SetHelpText(bookmarkFolder->GetLocation())
+				.SetSelectedCallback([this, folder = bookmarkFolder->GetWeakPtr()](bool ctrl, bool shift)
+					{
+						if (folder)
+						{
+							BookmarkHelper::OpenBookmarkLocation(folder.Get(),
+								DetermineOpenDisposition(false, ctrl, shift), m_browser);
+						}
+					}));
+
+		if (!bookmarkFolder->GetChildren().empty())
+		{
+			menuView->AppendSeparator();
+		}
+	}
+	else if (bookmarkFolder->GetChildren().empty())
 	{
 		AddEmptyItem(menuView, bookmarkFolder);
 		return;

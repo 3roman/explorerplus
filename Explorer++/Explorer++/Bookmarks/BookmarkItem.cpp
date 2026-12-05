@@ -26,6 +26,7 @@ std::unique_ptr<BookmarkItem> BookmarkItem::MaybeCreateFromSerializedData(
 	{
 		auto bookmarkFolder = std::make_unique<BookmarkItem>(utf8StrToWstr(data.name));
 		bookmarkFolder->m_originalGuid = utf8StrToWstr(data.guid);
+		bookmarkFolder->m_location = utf8StrToWstr(data.location);
 
 		for (const auto &child : data.children)
 		{
@@ -154,7 +155,10 @@ const std::wstring &BookmarkItem::GetLocation() const
 
 void BookmarkItem::SetLocation(std::wstring_view location)
 {
-	DCHECK(IsBookmark());
+	if (m_location == location)
+	{
+		return;
+	}
 
 	m_location = location;
 

@@ -27,6 +27,7 @@ void CustomizableToolbarView::InitializeAvailableButtons(
 	}
 
 	m_availableButtonsInitialized = true;
+	m_nextPinnedId = idCounter;
 }
 
 void CustomizableToolbarView::SetDefaultItems(const std::vector<ToolbarItem> &items)
@@ -65,6 +66,33 @@ void CustomizableToolbarView::StartCustomization()
 	SendMessage(GetHWND(), TB_CUSTOMIZE, 0, 0);
 }
 
+ToolbarButton *CustomizableToolbarView::AddPinnedButton(std::unique_ptr<ToolbarButton> button,
+	size_t index)
+{
+	CHECK(m_availableButtonsInitialized);
+	button->SetParent(this);
+	auto *rawButton = button.get();
+	const int id = m_nextPinnedId++;
+	m_pinnedButtons.push_back({ id, std::move(button) });
+	AddButton(id, rawButton, std::min(index, GetNumButtons()));
+	return rawButton;
+}
+
+void CustomizableToolbarView::RemovePinnedButton(const ToolbarButton *button)
+{
+	auto it = std::ranges::find(m_pinnedButtons, button,
+		[](const auto &entry) { return entry.button.get(); });
+	CHECK(it != m_pinnedButtons.end());
+
+	const auto index = SendMessage(GetHWND(), TB_COMMANDTOINDEX, it->id, 0);
+	if (index >= 0)
+	{
+		SendMessage(GetHWND(), TB_DELETEBUTTON, index, 0);
+	}
+	m_pinnedButtons.erase(it);
+	NotifySizeRequirementsChanged();
+}
+
 std::optional<LRESULT> CustomizableToolbarView::MaybeHandleNotification(NMHDR *notification)
 {
 	switch (notification->code)
@@ -73,7 +101,11 @@ std::optional<LRESULT> CustomizableToolbarView::MaybeHandleNotification(NMHDR *n
 		return true;
 
 	case TBN_QUERYDELETE:
-		return true;
+	{
+		const auto *details = reinterpret_cast<NMTOOLBAR *>(notification);
+		return std::ranges::none_of(m_pinnedButtons, [details](const auto &entry)
+			{ return entry.id == details->iItem || entry.id == details->tbButton.idCommand; });
+	}
 
 	case TBN_GETBUTTONINFO:
 		return OnGetButtonInfo(reinterpret_cast<NMTOOLBAR *>(notification));
@@ -113,7 +145,22 @@ bool CustomizableToolbarView::OnGetButtonInfo(NMTOOLBAR *data)
 
 void CustomizableToolbarView::OnReset()
 {
+	std::vector<std::pair<size_t, const ButtonEntry *>> pinned;
+	for (const auto &entry : m_pinnedButtons)
+	{
+		auto index = SendMessage(GetHWND(), TB_COMMANDTOINDEX, entry.id, 0);
+		if (index >= 0)
+		{
+			pinned.emplace_back(static_cast<size_t>(index), &entry);
+		}
+	}
+	std::ranges::sort(pinned, {}, [](const auto &entry) { return entry.first; });
+
 	SetItems(m_defaultItems);
+	for (const auto &[index, entry] : pinned)
+	{
+		AddButton(entry->id, entry->button.get(), std::min(index, GetNumButtons()));
+	}
 }
 
 void CustomizableToolbarView::OnButtonsChanged()
@@ -143,6 +190,11 @@ int CustomizableToolbarView::GetButtonId(const ToolbarButton *button) const
 ToolbarButton *CustomizableToolbarView::GetButtonById(int id) const
 {
 	auto itr = std::ranges::find(m_availableButtons, id, &ButtonEntry::id);
-	CHECK(itr != m_availableButtons.end());
-	return itr->button.get();
+	if (itr != m_availableButtons.end())
+	{
+		return itr->button.get();
+	}
+	auto pinned = std::ranges::find(m_pinnedButtons, id, &ButtonEntry::id);
+	CHECK(pinned != m_pinnedButtons.end());
+	return pinned->button.get();
 }

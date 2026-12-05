@@ -13,6 +13,7 @@
 #include "MainResource.h"
 #include "MenuView.h"
 #include "ResourceLoader.h"
+#include "StockIconModel.h"
 
 namespace Applications
 {
@@ -58,6 +59,43 @@ void ApplicationContextMenu::BuildMenu()
 			.SetHelpText(
 				m_resourceLoader->LoadString(IDS_APPLICATION_CONTEXT_MENU_PROPERTIES_HELP_TEXT))
 			.SetSelectedCallback([this] { OnShowProperties(); }));
+
+	auto *icons = m_rootMenuView->AppendSubMenu(SubMenuItemParams(L"Change icon"));
+	icons->AppendItem(MenuItemParams(L"Use file icon")
+			.SetCheckedCallback([this] { return !m_application->GetStockIcon(); })
+			.SetSelectedCallback([this] { m_application->SetStockIcon(std::nullopt); }));
+	icons->AppendSeparator();
+
+	constexpr struct
+	{
+		SHSTOCKICONID id;
+		const wchar_t *label;
+	} stockIcons[] = {
+		{ SIID_APPLICATION, L"Application" },
+		{ SIID_DOCNOASSOC, L"Document" },
+		{ SIID_FOLDER, L"Folder" },
+		{ SIID_DRIVEFIXED, L"Local drive" },
+		{ SIID_DRIVENET, L"Network drive" },
+		{ SIID_DESKTOPPC, L"Computer" },
+		{ SIID_WORLD, L"Globe" },
+		{ SIID_FIND, L"Search" },
+		{ SIID_ZIPFILE, L"Archive" },
+		{ SIID_IMAGEFILES, L"Image" },
+		{ SIID_AUDIOFILES, L"Audio" },
+		{ SIID_VIDEOFILES, L"Video" },
+		{ SIID_SHIELD, L"Shield" },
+		{ SIID_LOCK, L"Lock" },
+		{ SIID_PRINTER, L"Printer" },
+		{ SIID_RECYCLER, L"Recycle Bin" },
+	};
+
+	for (const auto &icon : stockIcons)
+	{
+		icons->AppendItem(MenuItemParams(icon.label)
+				.SetIconModel(std::make_unique<StockIconModel>(icon.id, IconSize::Small))
+				.SetCheckedCallback([this, id = icon.id] { return m_application->GetStockIcon() == id; })
+				.SetSelectedCallback([this, id = icon.id] { m_application->SetStockIcon(id); }));
+	}
 }
 
 void ApplicationContextMenu::OnOpen()

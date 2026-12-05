@@ -17,7 +17,9 @@
 #include "stdafx.h"
 #include "ShellTreeView.h"
 #include "AppServices.h"
+#include "Bookmarks/BookmarkHelper.h"
 #include "Bookmarks/BookmarkTree.h"
+#include "Bookmarks/UI/BookmarkContextMenu.h"
 #include "BrowserPane.h"
 #include "BrowserView.h"
 #include "BrowserWindow.h"
@@ -30,6 +32,7 @@
 #include "LabelEditHandler.h"
 #include "MainResource.h"
 #include "PlatformContext.h"
+#include "PopupMenuView.h"
 #include "ResourceLoader.h"
 #include "Runtime.h"
 #include "FileProgressSink.h"
@@ -234,8 +237,6 @@ ShellTreeView::ShellTreeView(HWND parent, BrowserWindow *browser, AppServices *a
 
 	m_connections.push_back(m_cutCopiedItemManager.cutItemChangedSignal.AddObserver(
 		std::bind_front(&ShellTreeView::OnCutItemChanged, this)));
-	m_connections.push_back(m_config->showQuickAccessInTreeView.addObserver(
-		std::bind_front(&ShellTreeView::OnShowQuickAccessUpdated, this)));
 	m_connections.push_back(m_config->showBookmarksInTreeView.addObserver(
 		[this](bool) { RebuildBookmarks(); }));
 	auto *bookmarks = m_appServices->GetBookmarkTree();
@@ -293,11 +294,6 @@ LRESULT ShellTreeView::TreeViewProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 	case WM_LBUTTONDOWN:
 	case WM_LBUTTONDBLCLK:
 	{
-		if (!WI_IsFlagSet(wParam, MK_SHIFT))
-		{
-			break;
-		}
-
 		TVHITTESTINFO hitTestInfo{};
 		hitTestInfo.pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
 		TreeView_HitTest(m_hTreeView, &hitTestInfo);
@@ -308,7 +304,21 @@ LRESULT ShellTreeView::TreeViewProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 		}
 
 		auto bookmark = m_bookmarkItems.find(hitTestInfo.hItem);
-		if (bookmark != m_bookmarkItems.end() && !bookmark->second->IsBookmark())
+		if (!WI_IsFlagSet(wParam, MK_SHIFT))
+		{
+			if (msg == WM_LBUTTONDOWN && bookmark != m_bookmarkItems.end()
+				&& bookmark->second->IsFolder()
+				&& !bookmark->second->GetLocation().empty()
+				&& hitTestInfo.hItem == TreeView_GetSelection(m_hTreeView))
+			{
+				BookmarkHelper::OpenBookmarkLocation(bookmark->second,
+					OpenFolderDisposition::CurrentTab, m_browser);
+				return 0;
+			}
+			break;
+		}
+
+		if (bookmark != m_bookmarkItems.end() && bookmark->second->GetLocation().empty())
 		{
 			break;
 		}
@@ -318,8 +328,8 @@ LRESULT ShellTreeView::TreeViewProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 		{
 			if (bookmark != m_bookmarkItems.end())
 			{
-				m_browser->OpenItem(bookmark->second->GetLocation(),
-					OpenFolderDisposition::ForegroundTab);
+				BookmarkHelper::OpenBookmarkLocation(bookmark->second,
+					OpenFolderDisposition::ForegroundTab, m_browser);
 			}
 			else
 			{
@@ -417,7 +427,7 @@ LRESULT ShellTreeView::ParentWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM
 				break;
 
 			case TVN_ITEMEXPANDED:
-				OnBookmarkItemExpanded(reinterpret_cast<NMTREEVIEW *>(lParam));
+				OnItemExpanded(reinterpret_cast<NMTREEVIEW *>(lParam));
 				break;
 
 			case TVN_KEYDOWN:
@@ -450,10 +460,6 @@ LRESULT ShellTreeView::ParentWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM
 
 void ShellTreeView::AddRootItems()
 {
-	if (m_config->showQuickAccessInTreeView.get())
-	{
-		AddQuickAccessRootItem();
-	}
 	RebuildBookmarks();
 
 	AddShellNamespaceRootItem();
@@ -484,7 +490,7 @@ void ShellTreeView::RebuildBookmarks()
 			m_appServices->GetResourceLoader()->LoadString(IDS_FOLDERS_FAVORITES_ROOT);
 		TVINSERTSTRUCT insert = {};
 		insert.hParent = TVI_ROOT;
-		insert.hInsertAfter = m_quickAccessRootItem ? m_quickAccessRootItem : TVI_FIRST;
+		insert.hInsertAfter = TVI_FIRST;
 		insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
 		insert.item.pszText = title.data();
 		insert.item.iImage = m_favoritesIcon;
@@ -560,50 +566,104 @@ void ShellTreeView::OnBookmarkItemExpanded(const NMTREEVIEW *nmtv)
 	}
 }
 
-void ShellTreeView::AddQuickAccessRootItem()
+void ShellTreeView::OnItemExpanded(const NMTREEVIEW *nmtv)
 {
-	// The quick access root item should only be added to the treeview if it's not already there.
-	assert(!m_quickAccessRootItem);
-
-	unique_pidl_absolute quickAccessPidl;
-	HRESULT hr =
-		ParseShellFolderNameAndCheckExistence(HOME_FOLDER_PATH, wil::out_param(quickAccessPidl));
-
-	if (FAILED(hr))
+	if (m_rebuildingBookmarks)
 	{
-		hr = ParseShellFolderNameAndCheckExistence(QUICK_ACCESS_PATH,
-			wil::out_param(quickAccessPidl));
+		return;
+	}
 
-		if (FAILED(hr))
+	auto item = nmtv->itemNew.hItem;
+	if (IsBookmarkItem(item))
+	{
+		OnBookmarkItemExpanded(nmtv);
+		return;
+	}
+
+	const bool expanded = WI_IsFlagSet(nmtv->itemNew.state, TVIS_EXPANDED);
+	if (item == m_shellRootItem)
+	{
+		m_config->computerTreeExpanded = expanded;
+	}
+	else if (auto key = GetExpansionKey(item); !key.empty())
+	{
+		auto &folders = m_config->expandedTreeFolders;
+		if (!expanded)
 		{
-			return;
+			std::erase(folders, key);
+		}
+		else if (std::ranges::find(folders, key) == folders.end())
+		{
+			folders.push_back(std::move(key));
 		}
 	}
 
-	m_quickAccessRootItem = AddItem(nullptr, quickAccessPidl.get(), TVI_FIRST);
+	if (expanded && !m_config->expandedTreeFolders.empty())
+	{
+		const int id = GetNodeFromTreeViewItem(item)->GetId();
+		m_appServices->GetRuntime()->GetUiThreadExecutor()->post(
+			[self = m_weakPtrFactory.GetWeakPtr(), item, id]
+			{
+				if (self)
+				{
+					self->RestoreChildExpansions(item, id);
+				}
+			});
+	}
 }
 
-// Typically, something like SHParseDisplayName() will fail if the item doesn't exist. However,
-// that's seemingly not true for shell:{CLSID} paths. When passed one of those paths,
-// SHParseDisplayName() will succeed, regardless of whether or not the item is valid.
-// Therefore, this function will perform a basic check to determine whether the item is valid before
-// returning.
-HRESULT ShellTreeView::ParseShellFolderNameAndCheckExistence(const std::wstring &shellFolderPath,
-	PIDLIST_ABSOLUTE *pidl)
+std::wstring ShellTreeView::GetExpansionKey(HTREEITEM item) const
 {
-	wil::com_ptr_nothrow<IShellItem> shellItem;
-	RETURN_IF_FAILED(
-		SHCreateItemFromParsingName(shellFolderPath.c_str(), nullptr, IID_PPV_ARGS(&shellItem)));
-
-	SFGAOF attributes = SFGAO_FOLDER;
-	RETURN_IF_FAILED(shellItem->GetAttributes(attributes, &attributes));
-
-	if (WI_IsFlagClear(attributes, SFGAO_FOLDER))
+	// Use the displayed ancestry, keeping aliases in different branches independent without
+	// resolving their Shell paths again.
+	std::vector<std::wstring> labels;
+	for (; item && item != m_shellRootItem; item = TreeView_GetParent(m_hTreeView, item))
 	{
-		return E_FAIL;
+		wchar_t label[MAX_PATH]{};
+		TVITEM info{};
+		info.mask = TVIF_TEXT;
+		info.hItem = item;
+		info.pszText = label;
+		info.cchTextMax = static_cast<int>(std::size(label));
+		if (!TreeView_GetItem(m_hTreeView, &info))
+		{
+			return {};
+		}
+		labels.emplace_back(label);
 	}
 
-	return SHGetIDListFromObject(shellItem.get(), pidl);
+	std::wstring key;
+	for (auto it = labels.rbegin(); it != labels.rend(); ++it)
+	{
+		key += std::to_wstring(it->size()) + L":" + *it;
+	}
+	return key;
+}
+
+void ShellTreeView::RestoreChildExpansions(HTREEITEM parent, int nodeId)
+{
+	TVITEM info{};
+	info.mask = TVIF_PARAM | TVIF_STATE;
+	info.hItem = parent;
+	info.stateMask = TVIS_EXPANDED;
+	if (!TreeView_GetItem(m_hTreeView, &info) || !WI_IsFlagSet(info.state, TVIS_EXPANDED)
+		|| !info.lParam || reinterpret_cast<const ShellTreeNode *>(info.lParam)->GetId() != nodeId)
+	{
+		return;
+	}
+
+	const auto &folders = m_config->expandedTreeFolders;
+	const auto parentKey = GetExpansionKey(parent);
+	for (auto child = TreeView_GetChild(m_hTreeView, parent); child;
+		child = TreeView_GetNextSibling(m_hTreeView, child))
+	{
+		const auto childKey = GetExpansionKey(child);
+		if (childKey.size() > parentKey.size()
+			&& std::ranges::find(folders, childKey) != folders.end())
+		{
+			TreeView_Expand(m_hTreeView, child, TVE_EXPAND);
+		}
+	}
 }
 
 void ShellTreeView::AddShellNamespaceRootItem()
@@ -614,37 +674,22 @@ void ShellTreeView::AddShellNamespaceRootItem()
 	{
 		m_computerRootItem = AddItem(nullptr, computerPidl.get());
 		assert(m_computerRootItem);
+		m_shellRootItem = m_computerRootItem;
 	}
 	else
 	{
 		auto rootPidl = GetRootPidl();
-		AddRootItem(rootPidl.Raw());
+		m_shellRootItem = AddItem(nullptr, rootPidl.Raw());
 	}
-}
 
-HTREEITEM ShellTreeView::AddRootItem(PCIDLIST_ABSOLUTE pidl, HTREEITEM insertAfter)
-{
-	auto rootItem = AddItem(nullptr, pidl, insertAfter);
-	assert(rootItem);
-	SendMessage(m_hTreeView, TVM_EXPAND, TVE_EXPAND, reinterpret_cast<LPARAM>(rootItem));
-
-	return rootItem;
-}
-
-void ShellTreeView::OnShowQuickAccessUpdated(bool newValue)
-{
-	if (newValue)
+	// Let the window paint before expanding paths that may require Shell or network access.
+	m_appServices->GetRuntime()->GetUiThreadExecutor()->post([self = m_weakPtrFactory.GetWeakPtr()]
 	{
-		AddQuickAccessRootItem();
-	}
-	else
-	{
-		if (m_quickAccessRootItem)
+		if (self && self->m_shellRootItem && self->m_config->computerTreeExpanded)
 		{
-			RemoveItem(m_quickAccessRootItem);
-			m_quickAccessRootItem = nullptr;
+			TreeView_Expand(self->m_hTreeView, self->m_shellRootItem, TVE_EXPAND);
 		}
-	}
+	});
 }
 
 void ShellTreeView::InitializeImageList()
@@ -1047,9 +1092,10 @@ void ShellTreeView::HandleSelectionChanged(const NMTREEVIEW *eventInfo)
 {
 	if (auto it = m_bookmarkItems.find(eventInfo->itemNew.hItem); it != m_bookmarkItems.end())
 	{
-		if (it->second->IsBookmark())
+		if (eventInfo->action != TVC_UNKNOWN)
 		{
-			m_browser->OpenItem(it->second->GetLocation());
+			BookmarkHelper::OpenBookmarkLocation(it->second, OpenFolderDisposition::CurrentTab,
+				m_browser);
 		}
 		return;
 	}
@@ -1086,6 +1132,15 @@ void ShellTreeView::OnItemExpanding(const NMTREEVIEW *nmtv)
 	}
 	else
 	{
+		if (parentItem == m_shellRootItem)
+		{
+			m_config->computerTreeExpanded = false;
+		}
+		else if (auto key = GetExpansionKey(parentItem); !key.empty())
+		{
+			std::erase(m_config->expandedTreeFolders, key);
+		}
+
 		auto hSelection = TreeView_GetSelection(m_hTreeView);
 
 		if (hSelection != nullptr)
@@ -1816,17 +1871,26 @@ void ShellTreeView::OnShowContextMenu(const POINT &ptScreen)
 		highlightTargetItem = true;
 	}
 
-	if (highlightTargetItem)
+	if (auto bookmark = m_bookmarkItems.find(targetItem); bookmark != m_bookmarkItems.end())
 	{
-		if (IsBookmarkItem(targetItem))
+		auto *bookmarkTree = m_appServices->GetBookmarkTree();
+		auto *item = bookmarkTree->MaybeGetBookmarkItemById(bookmark->second->GetGUID());
+		if (!item)
 		{
 			return;
 		}
-		TreeView_SetItemState(m_hTreeView, targetItem, TVIS_DROPHILITED, TVIS_DROPHILITED);
-	}
-	if (IsBookmarkItem(targetItem))
-	{
+
+		PopupMenuView popupMenu(m_hTreeView, m_browser);
+		BookmarkContextMenu contextMenu(&popupMenu, m_appServices->GetAcceleratorManager(),
+			bookmarkTree, { item }, m_appServices->GetResourceLoader(), m_browser,
+			m_appServices->GetPlatformContext());
+		popupMenu.Show(finalPoint);
 		return;
+	}
+
+	if (highlightTargetItem)
+	{
+		TreeView_SetItemState(m_hTreeView, targetItem, TVIS_DROPHILITED, TVIS_DROPHILITED);
 	}
 
 	ShellItemContextMenu::Flags flags = ShellItemContextMenu::Flags::Rename;

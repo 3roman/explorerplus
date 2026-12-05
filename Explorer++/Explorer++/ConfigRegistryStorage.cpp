@@ -113,8 +113,6 @@ void LoadFromKey(HKEY settingsKey, Config &config)
 		config.useLargeToolbarIcons);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"CheckPinnedToNamespaceTreeProperty",
 		config.checkPinnedToNamespaceTreeProperty);
-	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowQuickAccessInTreeView",
-		config.showQuickAccessInTreeView);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ShowBookmarksInTreeView",
 		config.showBookmarksInTreeView);
 	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"FavoritesTreeExpanded",
@@ -122,6 +120,11 @@ void LoadFromKey(HKEY settingsKey, Config &config)
 	std::list<std::wstring> expandedFolders;
 	RegistrySettings::ReadStringList(settingsKey, L"ExpandedFavoriteFolder", expandedFolders);
 	config.expandedFavoriteFolders.assign(expandedFolders.begin(), expandedFolders.end());
+	RegistrySettings::Read32BitValueFromRegistry(settingsKey, L"ComputerTreeExpanded",
+		config.computerTreeExpanded);
+	expandedFolders.clear();
+	RegistrySettings::ReadStringList(settingsKey, L"ExpandedTreeFolder", expandedFolders);
+	config.expandedTreeFolders.assign(expandedFolders.begin(), expandedFolders.end());
 
 	auto theme = config.theme.get();
 	res = RegistrySettings::ReadEnumValue(settingsKey, L"Theme", theme);
@@ -302,13 +305,14 @@ void SaveToKey(HKEY settingsKey, const Config &config)
 		config.useLargeToolbarIcons.get());
 	RegistrySettings::SaveDword(settingsKey, L"CheckPinnedToNamespaceTreeProperty",
 		config.checkPinnedToNamespaceTreeProperty);
-	RegistrySettings::SaveDword(settingsKey, L"ShowQuickAccessInTreeView",
-		config.showQuickAccessInTreeView.get());
 	RegistrySettings::SaveDword(settingsKey, L"ShowBookmarksInTreeView",
 		config.showBookmarksInTreeView.get());
 	RegistrySettings::SaveDword(settingsKey, L"FavoritesTreeExpanded", config.favoritesTreeExpanded);
 	RegistrySettings::SaveStringList(settingsKey, L"ExpandedFavoriteFolder",
 		{ config.expandedFavoriteFolders.begin(), config.expandedFavoriteFolders.end() });
+	RegistrySettings::SaveDword(settingsKey, L"ComputerTreeExpanded", config.computerTreeExpanded);
+	RegistrySettings::SaveStringList(settingsKey, L"ExpandedTreeFolder",
+		{ config.expandedTreeFolders.begin(), config.expandedTreeFolders.end() });
 	RegistrySettings::SaveDword(settingsKey, L"Theme", static_cast<DWORD>(config.theme.get()));
 	RegistrySettings::SaveString(settingsKey, L"NewTabDirectory", config.defaultTabDirectory);
 	RegistrySettings::SaveDword(settingsKey, L"IconTheme", static_cast<DWORD>(config.iconSet));

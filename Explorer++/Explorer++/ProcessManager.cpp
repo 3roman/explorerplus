@@ -14,6 +14,11 @@
 #include "../Helper/MessageWindowHelper.h"
 #include "../Helper/WindowSubclass.h"
 
+namespace
+{
+constexpr ULONG_PTR OPEN_DEFAULT_TAB = 1;
+}
+
 ProcessManager::ProcessManager(const BrowserList *browserList) : m_browserList(browserList)
 {
 }
@@ -56,7 +61,7 @@ bool ProcessManager::InitializeCurrentProcess(const CommandLine::Settings *comma
 	{
 		if (commandLineSettings->jumplistNewTab)
 		{
-			AttemptToNotifyExistingProcess(existingWindow);
+			AttemptToNotifyExistingProcess(existingWindow, {}, true);
 			return false;
 		}
 
@@ -95,22 +100,22 @@ void ProcessManager::OnCopyData(const COPYDATASTRUCT *cds)
 		return;
 	}
 
-	if (cds->cbData > 0)
+	browser->Activate();
+
+	if (cds->cbData > 0 && cds->lpData && cds->cbData % sizeof(wchar_t) == 0)
 	{
 		std::wstring directory(static_cast<wchar_t *>(cds->lpData), cds->cbData / sizeof(wchar_t));
 
 		browser->OpenItem(directory, OpenFolderDisposition::NewTabDefault);
 	}
-	else
+	else if (cds->cbData == 0 && cds->dwData == OPEN_DEFAULT_TAB)
 	{
 		browser->OpenDefaultItem(OpenFolderDisposition::NewTabDefault);
 	}
-
-	browser->Activate();
 }
 
 void ProcessManager::AttemptToNotifyExistingProcess(HWND existingWindow,
-	const std::vector<std::wstring> &directories)
+	const std::vector<std::wstring> &directories, bool openDefaultTab)
 {
 	DWORD processId;
 	auto threadId = GetWindowThreadProcessId(existingWindow, &processId);
@@ -135,6 +140,7 @@ void ProcessManager::AttemptToNotifyExistingProcess(HWND existingWindow,
 	else
 	{
 		COPYDATASTRUCT cds = {};
+		cds.dwData = openDefaultTab ? OPEN_DEFAULT_TAB : 0;
 		SendMessage(existingWindow, WM_COPYDATA, NULL, reinterpret_cast<LPARAM>(&cds));
 	}
 }
